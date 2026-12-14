@@ -1,0 +1,7 @@
+{
+  "appId": "br.com.grilinhofalante.secretaria",
+  "appName": "Grilinho Secretaria",
+  "webDir": "www",
+  "android": { "allowMixedContent": false },
+  "server": { "androidScheme": "https" }
+}

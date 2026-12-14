@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Secretaria Grilinho Falante</title>
+<meta name="claude:search" content="Aplicativo de secretaria escolar e administração para uma escola de educação infantil. Cadastra alunos e responsáveis, organiza turmas, registra frequência diária, controla mensalidades e caixa, emite declarações e recibos, publica comunicados e agenda. Visual verde e amarelo com menu lateral no computador e barra inferior no celular; um sistema de gestão escolar.">
+<meta name="theme-color" content="#1d6b3c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Grilinho">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%231d6b3c'/%3E%3Cellipse cx='30' cy='38' rx='15' ry='10' fill='%237cc95a'/%3E%3Ccircle cx='44' cy='28' r='8' fill='%237cc95a'/%3E%3Ccircle cx='46' cy='26' r='2' fill='%23111'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f8f1,#0f1a13);--card:light-dark(#fff,#16251b);--ink:light-dark(#17261c,#e8f0ea);--mut:light-dark(#5b6b60,#9db3a4);--line:light-dark(#dfe6dc,#26392c);--g:light-dark(#1d6b3c,#5fc07f);--gd:#1d6b3c;--gl:light-dark(#e3f2e3,#1b3324);--y:#f5c02e;--yl:light-dark(#fff4cf,#3a3215);--r:light-dark(#d4452f,#ff7a63);--rl:light-dark(#fde5e0,#3d1f1a);--b:light-dark(#2865b5,#7fb0f0);--bl:light-dark(#e2ecfa,#1a2a40)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Baloo 2",Nunito,system-ui,sans-serif;line-height:1.1;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--g)}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}
+#side{background:var(--gd);color:#fff;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;padding:18px 12px;padding-top:max(18px,env(safe-area-inset-top))}
+.brand{display:flex;gap:10px;align-items:center;padding:0 8px 18px}
+.brand svg{width:46px;height:46px;flex:none}
+.brand b{font:700 21px/1 "Baloo 2",sans-serif;display:block}
+.brand small{opacity:.8;font-size:13px}
+#nav{display:flex;flex-direction:column;gap:2px;overflow-y:auto}
+#nav a,#bnav a{display:flex;align-items:center;gap:12px;color:inherit;text-decoration:none;padding:10px 12px;border-radius:12px;font-weight:700;font-size:15px}
+#nav a:hover{background:#ffffff1a}
+#nav a.on{background:var(--y);color:#1d2a10}
+#nav svg,#bnav svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mode{margin-top:auto;font-size:13px;opacity:.85;padding:10px 8px 0;border-top:1px solid #ffffff2a}
+#main{padding:22px clamp(14px,3vw,34px) 100px;max-width:1240px;width:100%}
+#top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+#top h1{font-size:clamp(28px,4vw,40px);color:var(--g);flex:1}
+#bnav{display:none}
+@media(max-width:900px){
+ #app{grid-template-columns:1fr}
+ #side{display:none}
+ #main{padding-top:max(14px,env(safe-area-inset-top))}
+ #bnav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;bottom:0;left:0;right:0;z-index:30;background:var(--gd);color:#fff;padding:6px 4px max(6px,env(safe-area-inset-bottom))}
+ #bnav a{flex-direction:column;gap:2px;font-size:11.5px;padding:6px 2px;border-radius:10px;justify-content:center;min-height:52px}
+ #bnav a.on{background:var(--y);color:#1d2a10}
+ .mob-brand{display:flex!important}
+}
+.mob-brand{display:none;align-items:center;gap:8px;width:100%}
+.mob-brand svg{width:34px;height:34px}
+.mob-brand b{font:700 18px "Baloo 2",sans-serif;color:var(--g)}
+</style>
+<div id="app">
+ <aside id="side">
+  <div class="brand"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="31" fill="#f5c02e"/><path d="M40 20c2-8 6-12 12-13M44 21c4-6 9-8 14-7" stroke="#1d2a10" stroke-width="2" fill="none" stroke-linecap="round"/><ellipse cx="28" cy="38" rx="16" ry="10" fill="#4da64a"/><path d="M14 40l-6 10M22 46l-3 9M34 46l3 9" stroke="#1d6b3c" stroke-width="3" stroke-linecap="round"/><path d="M18 34c6-8 18-9 24-4" stroke="#1d6b3c" stroke-width="3" fill="none"/><circle cx="44" cy="28" r="9" fill="#7cc95a"/><circle cx="47" cy="26" r="2.6" fill="#17261c"/><path d="M45 33q3 2 5-1" stroke="#17261c" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg><div><b>Grilinho Falante</b><small>Secretaria e administração</small></div></div>
+  <nav id="nav"></nav>
+  <div class="mode" id="mode">Iniciando…</div>
+ </aside>
+ <main id="main">
+  <div id="top"><div class="mob-brand"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="31" fill="#f5c02e"/><ellipse cx="28" cy="38" rx="16" ry="10" fill="#4da64a"/><circle cx="44" cy="28" r="9" fill="#7cc95a"/><circle cx="47" cy="26" r="2.6" fill="#17261c"/></svg><b>Grilinho Falante</b></div><h1 id="ttl">Painel</h1><div id="tact"></div></div>
+  <div id="view"><p style="color:var(--mut)">Carregando dados da escola…</p></div>
+ </main>
+ <nav id="bnav"></nav>
+</div>
+
+<style>
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+.grid{display:grid;gap:14px}
+.g4{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+.kpi .n{font:700 34px/1 "Baloo 2",sans-serif;margin:6px 0 2px}
+.kpi .l{color:var(--mut);font-size:14px;font-weight:700}
+.kpi .s{font-size:13px;color:var(--mut)}
+.kpi.hl{background:var(--gd);color:#fff;border-color:var(--gd)}.kpi.hl .l,.kpi.hl .s{color:#d8f0dc}
+.kpi.warn .n{color:var(--r)}
+.sec{margin-top:22px}.sec>h2{font-size:22px;margin-bottom:10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:800;cursor:pointer;text-decoration:none;color:var(--ink);font-size:15px}
+.btn:hover{border-color:var(--g)}
+.btn.p{background:var(--gd);color:#fff;border-color:var(--gd)}
+.btn.y{background:var(--y);color:#1d2a10;border-color:var(--y)}
+.btn.d{color:var(--r);border-color:var(--r)}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px;border-radius:10px}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.sp{flex:1}
+input,select,textarea{width:100%;min-height:44px;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-size:16px}
+textarea{min-height:90px;resize:vertical}
+label{display:block;font-size:14px;font-weight:700;color:var(--mut)}
+label>input,label>select,label>textarea{margin-top:4px;color:var(--ink);font-weight:400}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px}
+.form .full{grid-column:1/-1}
+fieldset{border:1px solid var(--line);border-radius:14px;padding:12px 14px 14px;margin:0 0 14px}
+legend{font-weight:800;color:var(--g);padding:0 6px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;color:var(--mut);font-size:13px;font-weight:800;padding:8px 10px;border-bottom:2px solid var(--line)}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--gl)}
+.tag{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;font-weight:800;white-space:nowrap}
+.t-g{background:var(--gl);color:var(--g)}.t-y{background:var(--yl);color:light-dark(#7a5a00,#f5d37a)}.t-r{background:var(--rl);color:var(--r)}.t-b{background:var(--bl);color:var(--b)}.t-m{background:var(--line);color:var(--mut)}
+.empty{text-align:center;color:var(--mut);padding:28px 10px}
+.bar{height:10px;background:var(--line);border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:var(--g);border-radius:99px}
+.bar i.full{background:var(--r)}
+.list>div{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.list>div:last-child{border:0}
+.av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--yl);color:light-dark(#7a5a00,#f5d37a);flex:none}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:14px;padding-bottom:2px}
+.tabs button{flex:none;border:1px solid var(--line);background:var(--card);border-radius:99px;padding:8px 16px;font-weight:800;cursor:pointer;min-height:40px}
+.tabs button.on{background:var(--gd);color:#fff;border-color:var(--gd)}
+.pf{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.pf button{border:0;background:var(--card);min-width:46px;min-height:42px;font-weight:800;cursor:pointer}
+.pf button+button{border-left:1px solid var(--line)}
+.pf button.P.on{background:var(--gd);color:#fff}.pf button.F.on{background:var(--r);color:#fff}.pf button.J.on{background:var(--y);color:#1d2a10}
+.muted{color:var(--mut)}.small{font-size:13px}
+.money{font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mut);font-size:13px;font-weight:700}.stack td:empty{display:none}}
+/* modal */
+#ov{position:fixed;inset:0;background:#0009;z-index:50;display:none;align-items:flex-start;justify-content:center;padding:4vh 12px;overflow-y:auto}
+#ov.show{display:flex}
+#md{background:var(--bg);border-radius:20px;width:min(860px,100%);box-shadow:0 20px 60px #0006;margin-bottom:6vh}
+#md header{display:flex;align-items:center;gap:10px;padding:16px 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);border-radius:20px 20px 0 0;z-index:2}
+#md header h2{flex:1;font-size:24px;color:var(--g)}
+#mb{padding:18px}
+#mf{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;padding:14px 18px;border-top:1px solid var(--line)}
+.x{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:22px;line-height:1}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:700;z-index:60;display:none;max-width:90vw}
+/* paper */
+.paper{background:#fff;color:#111;padding:36px 40px;border-radius:6px;box-shadow:0 2px 12px #0002;font:15px/1.6 Nunito,Arial,sans-serif;max-width:760px;margin:auto}
+.paper h1{font-size:22px;text-align:center;margin:22px 0 18px;color:#111;font-family:"Baloo 2",Arial,sans-serif}
+.paper .ph{display:flex;gap:14px;align-items:center;border-bottom:3px solid #1d6b3c;padding-bottom:10px}
+.paper .ph svg{width:56px;height:56px}
+.paper .ph b{font:700 20px/1.1 "Baloo 2",Arial,sans-serif;color:#1d6b3c;display:block}
+.paper table{font-size:13px}.paper th,.paper td{border:1px solid #bbb;padding:5px 7px;color:#111}
+.paper .sig{margin-top:60px;text-align:center}.paper .sig span{display:inline-block;border-top:1px solid #111;padding-top:4px;min-width:280px}
+.paper p{text-align:justify}
+#printArea{display:none}
+@media print{body>*:not(#printArea){display:none!important}#printArea{display:block!important}#printArea .paper{box-shadow:none;padding:0;max-width:none}@page{margin:18mm}}
+</style>
+<style>#login{position:fixed;inset:0;z-index:40;background:var(--gd);display:none;align-items:center;justify-content:center;padding:20px;overflow-y:auto}#login .lc{background:var(--bg);border-radius:22px;padding:26px;width:min(420px,100%);margin:auto}#login h2{color:var(--g);font-size:28px;margin:10px 0 2px}.lmsg{background:var(--rl);color:var(--r);padding:10px 12px;border-radius:12px;font-weight:700}</style>
+<div id="login"><div class="lc"><svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><circle cx="32" cy="32" r="31" fill="#f5c02e"/><ellipse cx="28" cy="38" rx="16" ry="10" fill="#4da64a"/><path d="M14 40l-6 10M22 46l-3 9M34 46l3 9" stroke="#1d6b3c" stroke-width="3" stroke-linecap="round"/><circle cx="44" cy="28" r="9" fill="#7cc95a"/><circle cx="47" cy="26" r="2.6" fill="#17261c"/><path d="M40 20c2-8 6-12 12-13M44 21c4-6 9-8 14-7" stroke="#1d2a10" stroke-width="2" fill="none"/></svg><h2>Grilinho Falante</h2><p class="muted" style="margin:0 0 16px">Secretaria e administração</p><div id="lbox"></div></div></div>
+<div id="ov" role="dialog" aria-modal="true"><div id="md"><header><h2 id="mt"></h2><button class="x" data-act="close" aria-label="Fechar">×</button></header><div id="mb"></div><div id="mf"></div></div></div>
+<div id="toast" role="status"></div>
+<div id="printArea"></div>
+
+<script>
+{
+/* ---------- utilidades ---------- */
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>iso(new Date());
+const curMonth=()=>today().slice(0,7);
+const fd=s=>{if(!s)return'';const[a,m,d]=s.split('-');return d?`${d}/${m}/${a}`:`${m}/${a}`};
+const MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const fmes=ym=>{const[a,m]=ym.split('-');return MESES[+m-1]+' de '+a};
+const fext=s=>{const[a,m,d]=s.split('-');return `${+d} de ${MESES[+m-1]} de ${a}`};
+const brl=n=>(+n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const num=v=>{if(typeof v==='number')return v;v=String(v||'').trim();if(v.includes(','))v=v.replace(/\./g,'').replace(',','.');return parseFloat(v)||0};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const idade=n=>{if(!n)return'';const b=new Date(n+'T12:00'),t=new Date();let a=t.getFullYear()-b.getFullYear(),m=t.getMonth()-b.getMonth();if(t.getDate()<b.getDate())m--;if(m<0){a--;m+=12}return a>0?`${a} ano${a>1?'s':''}${m?` e ${m} m`:''}`:`${m} ${m===1?'mês':'meses'}`};
+const ini=n=>String(n||'?').trim().split(/\s+/).filter(Boolean).map(p=>p[0]).slice(0,2).join('').toUpperCase();
+const digits=s=>String(s||'').replace(/\D/g,'');
+const wa=(tel,txt)=>{let d=digits(tel);if(d&&d.length<=11)d='55'+d;return `https://wa.me/${d}?text=${encodeURIComponent(txt)}`};
+let framed=true;try{framed=window.self!==window.top}catch(e){}
+const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',2800)};
+const byName=(a,b)=>(a.nome||'').localeCompare(b.nome||'','pt-BR');
+
+/* ---------- dados ---------- */
+const COLS={alunos:'alunos',turmas:'turmas',mens:'mensalidades',lanc:'lancamentos',func:'funcionarios',com:'comunicados',agenda:'agenda',freq:'frequencia'};
+const ESC0={nome:'Jardim Escola Clubinho Grilinho Falante',fantasia:'Grilinho Falante',cnpj:'',endereco:'',cidade:'',telefone:'',email:'',diretora:'',secretaria:'',valorPadrao:0,vencimento:10,anoLetivo:new Date().getFullYear(),pix:''};
+const S={escola:{...ESC0},alunos:[],turmas:[],mens:[],lanc:[],func:[],com:[],agenda:[],freq:[]};
+let mode='local',db=null,ready=false,fbCfg=null,meuAcesso=null,fbUser=null;
+const LK='grilinho.secretaria.v1',FBK='grilinho.fbconfig';
+function loadLocal(){try{const j=JSON.parse(localStorage.getItem(LK)||'null');if(j){for(const k in S)if(j[k])S[k]=j[k];S.escola={...ESC0,...S.escola}}}catch(e){}}
+function saveLocal(){try{localStorage.setItem(LK,JSON.stringify(S))}catch(e){toast('Não foi possível salvar neste aparelho')}}
+const plain=o=>JSON.parse(JSON.stringify(o));
+const bg=p=>{if(p&&p.catch)p.catch(e=>toast('Erro ao salvar na nuvem: '+(e.code||e.message||e)))};
+/* resultados das consultas na nuvem, por coleção e consulta; S[k] é a união */
+const qres={};
+function mergeK(k){const m=new Map();for(const arr of Object.values(qres[k]||{}))for(const x of arr)m.set(x.id,x);S[k]=[...m.values()]}
+function localPut(k,obj){
+ if(mode==='local'){const arr=S[k],i=arr.findIndex(x=>x.id===obj.id);if(i>=0)arr[i]=obj;else arr.push(obj);return}
+ const g=qres[k]=qres[k]||{};let found=false;
+ for(const arr of Object.values(g)){const i=arr.findIndex(x=>x.id===obj.id);if(i>=0){arr[i]=obj;found=true}}
+ if(!found)(g.local=g.local||[]).push(obj);
+ mergeK(k);
+}
+function put(k,obj){
+ if(!obj.id)obj.id=uid();
+ obj.atualizado=new Date().toISOString();
+ localPut(k,obj);
+ if(mode!=='local'){const {id,...rest}=obj;bg(db.doc(COLS[k]+'/'+id).set(plain(rest)))}
+ else saveLocal();
+ render();return obj;
+}
+function del(k,id){
+ if(mode==='local')S[k]=S[k].filter(x=>x.id!==id);
+ else{for(const g of Object.values(qres[k]||{})){const i=g.findIndex(x=>x.id===id);if(i>=0)g.splice(i,1)}mergeK(k);bg(db.doc(COLS[k]+'/'+id).delete())}
+ if(mode==='local')saveLocal();
+ render();
+}
+function putEscola(o){S.escola={...ESC0,...o};if(mode!=='local')bg(db.doc('config/escola').set(plain(S.escola)));else saveLocal();render()}
+
+const T=id=>S.turmas.find(t=>t.id===id);
+const A=id=>S.alunos.find(a=>a.id===id);
+const ativos=()=>S.alunos.filter(a=>a.status==='Ativo');
+const turmaNome=id=>T(id)?.nome||'Sem turma';
+const valorAluno=a=>{const base=num(a.mensalidade)||num(S.escola.valorPadrao);return Math.round(base*(1-num(a.desconto)/100)*100)/100};
+const stMens=m=>m.status==='pago'?'pago':(m.vencimento<today()?'atrasado':'aberto');
+
+/* ---------- ícones ---------- */
+const IC={
+painel:'<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
+alunos:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14.3c2.6.1 4.6 1.8 5.3 4.7"/>',
+turmas:'<rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/>',
+frequencia:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/><path d="M8.5 15l2.5 2.5 4.5-5"/>',
+financeiro:'<rect x="2" y="6" width="20" height="13" rx="2"/><circle cx="12" cy="12.5" r="3"/><path d="M6 6V4h12v2"/>',
+documentos:'<path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h8M9 17h6"/>',
+comunicados:'<path d="M3 10v4l11 5V5L3 10z"/><path d="M14 8a4 4 0 010 8"/><path d="M6 15l1.5 5h3L9 16"/>',
+equipe:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 012-2h4a2 2 0 012 2v2M3 13h18"/>',
+config:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 01-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 010-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 014 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 010 4h-.1a1.7 1.7 0 00-1.5 1z"/>',
+mais:'<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>'};
+const ico=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
+const VIEWS=[['painel','Painel'],['alunos','Alunos'],['turmas','Turmas'],['frequencia','Frequência'],['financeiro','Financeiro'],['documentos','Documentos'],['comunicados','Comunicados e agenda'],['equipe','Equipe'],['config','Configurações']];
+const BNAV=[['painel','Painel'],['alunos','Alunos'],['frequencia','Chamada'],['financeiro','Financeiro'],['mais','Mais']];
+let cur='painel';
+const ui={q:'',ft:'',fs:'Ativo',fdate:today(),fturma:'',fmes:curMonth(),ftab:'mens',fcomp:curMonth(),fst:'',ctab:'com',ftabF:'dia'};
+
+/* ---------- modal ---------- */
+function openM(title,body,foot=''){ $('#mt').textContent=title;$('#mb').innerHTML=body;$('#mf').innerHTML=foot;$('#mf').style.display=foot?'flex':'none';$('#ov').classList.add('show');document.body.style.overflow='hidden';setTimeout(()=>{const f=$('#mb input:not([type=hidden]),#mb select,#mb textarea');if(f&&matchMedia('(min-width:901px)').matches)f.focus()},50)}
+function closeM(){$('#ov').classList.remove('show');document.body.style.overflow=''}
+function ask(msg,okTxt,fn,danger=true){openM('Confirmar',`<p style="font-size:17px">${esc(msg)}</p>`,`<button class="btn" data-act="close">Cancelar</button><button class="btn ${danger?'d':'p'}" id="okb">${esc(okTxt)}</button>`);$('#okb').onclick=()=>{closeM();fn()}}
+const fdata=f=>Object.fromEntries(new FormData(f).entries());
+
+/* ---------- campos ---------- */
+const F=(n,l,v='',t='text',extra='')=>`<label class="${t==='textarea'?'full':''}${extra.includes('full')?' full':''}">${l}${t==='textarea'?`<textarea name="${n}">${esc(v)}</textarea>`:`<input name="${n}" type="${t}" value="${esc(v)}" ${t==='number'?'step="0.01" inputmode="decimal"':''} ${extra.replace('full','')}>`}</label>`;
+const SEL=(n,l,v,opts,extra='')=>`<label class="${extra.includes('full')?'full':''}">${l}<select name="${n}">${opts.map(o=>{const[val,txt]=Array.isArray(o)?o:[o,o];return `<option value="${esc(val)}" ${String(val)===String(v??'')?'selected':''}>${esc(txt)}</option>`}).join('')}</select></label>`;
+const turmaOpts=(vazio='Sem turma')=>[['',vazio],...[...S.turmas].sort(byName).map(t=>[t.id,t.nome])];
+
+/* ---------- navegação ---------- */
+function nav(){
+ $('#nav').innerHTML=VIEWS.map(([k,l])=>`<a href="#${k}" class="${cur===k?'on':''}">${ico(k)}${l}</a>`).join('');
+ const inB=BNAV.some(([k])=>k===cur);
+ $('#bnav').innerHTML=BNAV.map(([k,l])=>`<a href="#${k}" class="${cur===k||(k==='mais'&&!inB)?'on':''}" ${k==='mais'?'data-act="mais"':''}>${ico(k)}${l}</a>`).join('');
+}
+function go(){const h=location.hash.slice(1);cur=VIEWS.some(v=>v[0]===h)?h:'painel';render();window.scrollTo(0,0)}
+window.addEventListener('hashchange',go);
+
+function render(){
+ nav();
+ $('#mode').innerHTML=mode==='fb'?`<b>Sincronizado na nuvem</b><br>${esc(fbUser?.email||'')}<br><button class="btn sm" style="margin-top:8px;background:transparent;color:#fff;border-color:#ffffff66" data-act="sair">Sair</button>`:mode==='db'?'<b>Dados na nuvem do Claude</b><br>Compartilhados com a equipe que tem acesso.':'<b>Dados neste aparelho</b><br>Faça backup em Configurações.';
+ const v=VIEWS.find(x=>x[0]===cur);$('#ttl').textContent=v[1];
+ $('#tact').innerHTML='';
+ if(!ready){$('#view').innerHTML='<p class="muted">Carregando dados da escola…</p>';return}
+ const scrollY=window.scrollY;
+ $('#view').innerHTML=R[cur]();
+ window.scrollTo(0,scrollY);
+}
+
+/* ---------- views ---------- */
+const R={};
+R.painel=()=>{
+ const at=ativos(),cap=S.turmas.reduce((s,t)=>s+num(t.capacidade),0);
+ const mm=S.mens.filter(m=>m.competencia===curMonth());
+ const rec=mm.filter(m=>m.status==='pago').reduce((s,m)=>s+num(m.valorPago??m.valor),0);
+ const prev=mm.reduce((s,m)=>s+num(m.valor),0);
+ const atras=S.mens.filter(m=>stMens(m)==='atrasado');
+ let pres=0,reg=0;S.turmas.forEach(t=>Object.values(regDia(today(),t.id)).forEach(v=>{if(!v)return;reg++;if(v==='P')pres++}));
+ const mesN=new Date().getMonth()+1;
+ const aniv=at.filter(a=>a.nascimento&&+a.nascimento.slice(5,7)===mesN).sort((a,b)=>a.nascimento.slice(8)-b.nascimento.slice(8));
+ const ev=S.agenda.filter(e=>e.data>=today()).sort((a,b)=>a.data.localeCompare(b.data)).slice(0,5);
+ const tur=[...S.turmas].sort(byName).map(t=>{const n=at.filter(a=>a.turmaId===t.id).length,c=num(t.capacidade)||0;return {t,n,c}});
+ const hello=new Date().getHours()<12?'Bom dia':new Date().getHours()<18?'Boa tarde':'Boa noite';
+ $('#tact').innerHTML=`<button class="btn p" data-act="novoAluno">+ Novo aluno</button>`;
+ return `<p class="muted" style="margin:-8px 0 16px;font-size:17px">${hello}! Hoje é ${fext(today())}.</p>
+ <div class="grid g4">
+  <div class="card kpi hl"><div class="l">Alunos ativos</div><div class="n">${at.length}</div><div class="s">${cap?`${Math.round(at.length/cap*100)}% das ${cap} vagas`:'Cadastre a capacidade das turmas'}</div></div>
+  <div class="card kpi"><div class="l">Recebido em ${MESES[mesN-1]}</div><div class="n money">${brl(rec)}</div><div class="s">${prev?`de ${brl(prev)} previstos`:'Mensalidades do mês ainda não geradas'}</div></div>
+  <div class="card kpi ${atras.length?'warn':''}"><div class="l">Mensalidades em atraso</div><div class="n">${atras.length}</div><div class="s money">${brl(atras.reduce((s,m)=>s+num(m.valor),0))}</div></div>
+  <div class="card kpi"><div class="l">Presença hoje</div><div class="n">${reg?pres:'–'}</div><div class="s">${reg?`${pres} de ${reg} registrados`:'Chamada ainda não feita'}</div></div>
+ </div>
+ <div class="grid g2 sec">
+  <div class="card"><div class="row"><h2 style="font-size:22px">Ocupação das turmas</h2><span class="sp"></span><a class="btn sm" href="#turmas">Ver turmas</a></div>
+   ${tur.length?tur.map(({t,n,c})=>`<div style="margin-top:12px"><div class="row"><b>${esc(t.nome)}</b><span class="muted small">${esc(t.turno||'')}</span><span class="sp"></span><span class="small"><b>${n}</b>${c?` / ${c}`:''}</span></div><div class="bar"><i class="${c&&n>=c?'full':''}" style="width:${c?Math.min(100,n/c*100):n?100:0}%"></i></div></div>`).join(''):'<p class="empty">Nenhuma turma cadastrada.</p>'}
+  </div>
+  <div class="card"><div class="row"><h2 style="font-size:22px">Em atraso</h2><span class="sp"></span><a class="btn sm" href="#financeiro">Financeiro</a></div>
+   <div class="list">${atras.length?atras.sort((a,b)=>a.vencimento.localeCompare(b.vencimento)).slice(0,6).map(m=>{const a=A(m.alunoId);return `<div><div class="av">${esc(ini(a?.nome))}</div><div class="sp"><b>${esc(a?.nome||'Aluno removido')}</b><div class="small muted">${esc(fmes(m.competencia))} · venceu ${fd(m.vencimento)}</div></div><b class="money">${brl(m.valor)}</b></div>`}).join(''):'<p class="empty">Nenhuma mensalidade em atraso.</p>'}</div>
+  </div>
+  <div class="card"><h2 style="font-size:22px">Aniversariantes de ${MESES[mesN-1]}</h2>
+   <div class="list">${aniv.length?aniv.map(a=>`<div><div class="av">${a.nascimento.slice(8)}</div><div class="sp"><b>${esc(a.nome)}</b><div class="small muted">${esc(turmaNome(a.turmaId))} · faz ${new Date().getFullYear()-+a.nascimento.slice(0,4)} anos</div></div></div>`).join(''):'<p class="empty">Nenhum aniversariante neste mês.</p>'}</div>
+  </div>
+  <div class="card"><div class="row"><h2 style="font-size:22px">Próximos eventos</h2><span class="sp"></span><a class="btn sm" href="#comunicados">Agenda</a></div>
+   <div class="list">${ev.length?ev.map(e=>`<div><div class="av" style="background:var(--gl);color:var(--g)">${e.data.slice(8)}</div><div class="sp"><b>${esc(e.titulo)}</b><div class="small muted">${fd(e.data)} · ${esc(e.tipo||'')}</div></div></div>`).join(''):'<p class="empty">Nada agendado.</p>'}</div>
+  </div>
+ </div>
+ ${S.alunos.length===0?`<div class="card sec" style="background:var(--yl);border-color:var(--y)"><h2 style="font-size:22px">Primeiros passos</h2><p>1. Preencha os dados da escola em <a href="#config">Configurações</a>. 2. Cadastre as <a href="#turmas">turmas</a>. 3. Cadastre os <a href="#alunos">alunos</a>. Se quiser conhecer o sistema antes, carregue dados de exemplo em Configurações.</p></div>`:''}`;
+};
+
+R.alunos=()=>{
+ $('#tact').innerHTML=`<button class="btn p" data-act="novoAluno">+ Novo aluno</button>`;
+ const q=ui.q.toLowerCase();
+ const l=S.alunos.filter(a=>(!ui.ft||a.turmaId===ui.ft)&&(!ui.fs||a.status===ui.fs)&&(!q||[a.nome,a.matricula,a.r1nome,a.r2nome].join(' ').toLowerCase().includes(q))).sort(byName);
+ return `<div class="row" style="margin-bottom:14px">
+  <input id="q" placeholder="Buscar por nome, matrícula ou responsável" value="${esc(ui.q)}" style="flex:2 1 260px" type="search">
+  <select id="ft" style="flex:1 1 160px">${turmaOpts('Todas as turmas').map(([v,t])=>`<option value="${esc(v)}" ${v===ui.ft?'selected':''}>${esc(t)}</option>`).join('')}</select>
+  <select id="fs" style="flex:1 1 140px">${[['','Todas as situações'],'Ativo','Pré-matrícula','Trancado','Transferido','Concluído'].map(o=>{const[v,t]=Array.isArray(o)?o:[o,o];return `<option value="${v}" ${v===ui.fs?'selected':''}>${t}</option>`}).join('')}</select>
+ </div>
+ <div class="card" style="padding:6px 14px">${l.length?`<table class="stack"><thead><tr><th>Aluno</th><th>Turma</th><th>Idade</th><th>Responsável</th><th>Situação</th></tr></thead><tbody>${l.map(a=>`<tr class="click" data-act="verAluno" data-id="${esc(a.id)}"><td><b>${esc(a.nome)}</b><div class="small muted">Matr. ${esc(a.matricula||'—')}${a.alergias?' · <span style="color:var(--r)">alergia</span>':''}</div></td><td>${esc(turmaNome(a.turmaId))}</td><td>${idade(a.nascimento)}</td><td>${esc(a.r1nome||'')}<div class="small muted">${esc(a.r1tel||'')}</div></td><td>${tagSt(a.status)}</td></tr>`).join('')}</tbody></table>`:'<p class="empty">Nenhum aluno encontrado.</p>'}</div>
+ <p class="small muted">${l.length} aluno(s) listado(s).</p>`;
+};
+const tagSt=s=>`<span class="tag ${({'Ativo':'t-g','Pré-matrícula':'t-y','Trancado':'t-m','Transferido':'t-b','Concluído':'t-b'})[s]||'t-m'}">${esc(s||'—')}</span>`;
+
+function formAluno(a={}){
+ const novo=!a.id;
+ openM(novo?'Novo aluno':'Editar aluno',`<form id="fa">
+ <fieldset><legend>Criança</legend><div class="form">
+  ${F('nome','Nome completo *',a.nome,'text','required full')}
+  ${F('nascimento','Data de nascimento',a.nascimento,'date')}
+  ${SEL('sexo','Sexo',a.sexo,['','Feminino','Masculino'])}
+  ${F('cpf','CPF da criança',a.cpf)}
+  ${F('naturalidade','Naturalidade',a.naturalidade)}
+  ${F('certidao','Certidão de nascimento (nº)',a.certidao)}
+ </div></fieldset>
+ <fieldset><legend>Matrícula</legend><div class="form">
+  ${SEL('turmaId','Turma',a.turmaId,turmaOpts())}
+  ${SEL('status','Situação',a.status||'Ativo',['Ativo','Pré-matrícula','Trancado','Transferido','Concluído'])}
+  ${F('dataMatricula','Data da matrícula',a.dataMatricula||today(),'date')}
+  ${F('matricula','Nº de matrícula',a.matricula||proxMatricula())}
+  ${SEL('periodo','Período',a.periodo,['','Manhã','Tarde','Integral'])}
+ </div></fieldset>
+ ${[1,2].map(i=>`<fieldset><legend>Responsável ${i}${i===1?' (financeiro)':''}</legend><div class="form">
+  ${F('r'+i+'nome','Nome',a['r'+i+'nome'],'text',i===1?'required':'')}
+  ${SEL('r'+i+'par','Parentesco',a['r'+i+'par'],['','Mãe','Pai','Avó','Avô','Tia','Tio','Responsável legal','Outro'])}
+  ${F('r'+i+'cpf','CPF',a['r'+i+'cpf'])}
+  ${F('r'+i+'tel','Celular / WhatsApp',a['r'+i+'tel'],'tel')}
+  ${F('r'+i+'email','E-mail',a['r'+i+'email'],'email')}
+  ${F('r'+i+'prof','Profissão / trabalho',a['r'+i+'prof'])}
+ </div></fieldset>`).join('')}
+ <fieldset><legend>Endereço</legend><div class="form">${F('endereco','Endereço completo',a.endereco,'text','full')}</div></fieldset>
+ <fieldset><legend>Saúde</legend><div class="form">
+  ${F('alergias','Alergias',a.alergias)}
+  ${F('medicamentos','Medicamentos de uso contínuo',a.medicamentos)}
+  ${F('restricoes','Restrições alimentares',a.restricoes)}
+  ${SEL('sangue','Tipo sanguíneo',a.sangue,['','A+','A-','B+','B-','AB+','AB-','O+','O-'])}
+  ${F('plano','Plano de saúde',a.plano)}
+  ${F('pediatra','Pediatra / telefone',a.pediatra)}
+ </div></fieldset>
+ <fieldset><legend>Saída e segurança</legend><div class="form">${F('autorizados','Pessoas autorizadas a buscar (nome, parentesco e documento)',a.autorizados,'textarea')}${SEL('imagem','Autoriza uso de imagem',a.imagem,['','Sim','Não'])}</div></fieldset>
+ <fieldset><legend>Financeiro</legend><div class="form">
+  ${F('mensalidade','Mensalidade (R$) — vazio usa o valor padrão',a.mensalidade,'number')}
+  ${F('desconto','Desconto (%)',a.desconto,'number')}
+  ${F('diaVenc','Dia de vencimento — vazio usa o padrão',a.diaVenc,'number')}
+ </div></fieldset>
+ <div class="form">${F('obs','Observações',a.obs,'textarea')}</div>
+ </form>`,`${novo?'':`<button class="btn d" data-act="delAluno" data-id="${esc(a.id)}">Excluir</button><span class="sp"></span>`}<button class="btn" data-act="close">Cancelar</button><button class="btn p" form="fa">Salvar</button>`);
+ $('#fa').onsubmit=async e=>{e.preventDefault();const d=fdata(e.target);if(!d.nome.trim())return;await put('alunos',{...a,...d,nome:d.nome.trim()});closeM();toast(novo?'Aluno cadastrado':'Dados atualizados')};
+}
+function proxMatricula(){const y=new Date().getFullYear();const n=S.alunos.map(a=>String(a.matricula||'')).filter(m=>m.startsWith(y+'')).map(m=>+m.slice(4)||0);return y+String((n.length?Math.max(...n):0)+1).padStart(3,'0')}
+
+function verAluno(id){
+ const a=A(id);if(!a)return;
+ const ms=S.mens.filter(m=>m.alunoId===id).sort((x,y)=>y.competencia.localeCompare(x.competencia));
+ const fq=freqAluno(id,curMonth());
+ const L=(l,v)=>v?`<div><span class="small muted">${l}</span><div>${esc(v)}</div></div>`:'';
+ openM(a.nome,`<div class="row" style="margin-bottom:14px">${tagSt(a.status)}<span class="tag t-g">${esc(turmaNome(a.turmaId))}</span>${a.periodo?`<span class="tag t-m">${esc(a.periodo)}</span>`:''}<span class="muted">Matrícula ${esc(a.matricula||'—')} · ${idade(a.nascimento)}</span></div>
+ ${a.alergias||a.medicamentos||a.restricoes?`<div class="card" style="background:var(--rl);border-color:var(--r);margin-bottom:14px"><b style="color:var(--r)">Atenção à saúde</b>${L('Alergias',a.alergias)}${L('Medicamentos',a.medicamentos)}${L('Restrições alimentares',a.restricoes)}</div>`:''}
+ <div class="grid g2">
+  <div class="card grid" style="gap:8px"><b>Dados</b>${L('Nascimento',fd(a.nascimento))}${L('CPF',a.cpf)}${L('Endereço',a.endereco)}${L('Matriculado em',fd(a.dataMatricula))}${L('Plano de saúde',a.plano)}${L('Pediatra',a.pediatra)}${L('Uso de imagem',a.imagem)}</div>
+  <div class="card grid" style="gap:10px"><b>Responsáveis</b>${[1,2].map(i=>a['r'+i+'nome']?`<div><b>${esc(a['r'+i+'nome'])}</b> <span class="muted small">${esc(a['r'+i+'par']||'')}</span><div class="small">${esc(a['r'+i+'tel']||'')} ${esc(a['r'+i+'email']||'')}</div>${a['r'+i+'tel']?`<a class="btn sm" style="margin-top:6px" target="_blank" rel="noopener" href="${esc(wa(a['r'+i+'tel'],`Olá, ${a['r'+i+'nome'].split(' ')[0]}! Aqui é da secretaria do ${S.escola.fantasia||'Grilinho Falante'}.`))}">WhatsApp</a>`:''}</div>`:'').join('')}
+  ${a.autorizados?`<div><span class="small muted">Autorizados a buscar</span><div style="white-space:pre-line">${esc(a.autorizados)}</div></div>`:''}</div>
+  <div class="card"><b>Frequência em ${MESES[new Date().getMonth()]}</b><div style="font:700 30px 'Baloo 2'">${fq.tot?Math.round(fq.p/fq.tot*100)+'%':'–'}</div><div class="small muted">${fq.p} presenças, ${fq.f} faltas, ${fq.j} justificadas</div></div>
+  <div class="card"><b>Mensalidade</b><div style="font:700 30px 'Baloo 2'" class="money">${brl(valorAluno(a))}</div><div class="small muted">${a.desconto?`com ${num(a.desconto)}% de desconto · `:''}${ms.filter(m=>stMens(m)==='atrasado').length} em atraso</div></div>
+ </div>
+ ${ms.length?`<div class="sec"><h2 style="font-size:20px;margin-bottom:6px">Histórico financeiro</h2><div class="card" style="padding:4px 14px"><table><tbody>${ms.slice(0,12).map(m=>`<tr><td>${esc(fmes(m.competencia))}</td><td class="money">${brl(m.valor)}</td><td>${tagMens(m)}</td></tr>`).join('')}</tbody></table></div></div>`:''}
+ ${a.obs?`<div class="sec card"><b>Observações</b><div style="white-space:pre-line">${esc(a.obs)}</div></div>`:''}`,
+ `<button class="btn" data-act="doc" data-t="ficha" data-id="${esc(id)}">Ficha</button><button class="btn" data-act="doc" data-t="declaracao" data-id="${esc(id)}">Declaração</button><span class="sp"></span><button class="btn p" data-act="editAluno" data-id="${esc(id)}">Editar</button>`);
+}
+function freqAluno(id,ym){let p=0,f=0,j=0;S.freq.filter(x=>x.ym===ym).forEach(x=>Object.values(x.reg||{}).forEach(d=>{const v=(d||{})[id];if(v==='P')p++;else if(v==='F')f++;else if(v==='J')j++}));return{p,f,j,tot:p+f+j}}
+const regDia=(date,tid)=>{const f=S.freq.find(x=>x.id===date.slice(0,7)+'_'+tid);return (f&&f.reg&&f.reg[String(+date.slice(8))])||{}};
+
+R.turmas=()=>{
+ $('#tact').innerHTML=`<button class="btn p" data-act="novaTurma">+ Nova turma</button>`;
+ const at=ativos();
+ const l=[...S.turmas].sort(byName);
+ return l.length?`<div class="grid g2">${l.map(t=>{const al=at.filter(a=>a.turmaId===t.id).sort(byName),c=num(t.capacidade);return `<div class="card">
+  <div class="row"><div class="sp"><h2 style="font-size:24px">${esc(t.nome)}</h2><div class="muted small">${esc([t.segmento,t.turno,t.sala&&('Sala '+t.sala)].filter(Boolean).join(' · '))}</div></div><button class="btn sm" data-act="editTurma" data-id="${esc(t.id)}">Editar</button></div>
+  <div style="margin:12px 0 4px" class="row"><span>Professora: <b>${esc(t.professora||'—')}</b>${t.auxiliar?` · Aux.: ${esc(t.auxiliar)}`:''}</span></div>
+  <div class="row small"><span><b>${al.length}</b> alunos${c?` de ${c} vagas`:''}</span><span class="sp"></span>${c?`<span class="${al.length>=c?'tag t-r':'tag t-g'}">${al.length>=c?'Lotada':(c-al.length)+' vaga(s)'}</span>`:''}</div>
+  <div class="bar" style="margin:6px 0 12px"><i class="${c&&al.length>=c?'full':''}" style="width:${c?Math.min(100,al.length/c*100):0}%"></i></div>
+  <details><summary style="cursor:pointer;font-weight:700">Ver alunos</summary><div class="list">${al.map(a=>`<div style="cursor:pointer" data-act="verAluno" data-id="${esc(a.id)}"><div class="av">${esc(ini(a.nome))}</div><div class="sp">${esc(a.nome)}<div class="small muted">${idade(a.nascimento)}</div></div></div>`).join('')||'<p class="muted">Sem alunos.</p>'}</div></details>
+  <div class="row" style="margin-top:10px"><button class="btn sm" data-act="doc" data-t="lista" data-id="${esc(t.id)}">Lista da turma</button><button class="btn sm" data-act="chamadaTurma" data-id="${esc(t.id)}">Fazer chamada</button></div>
+ </div>`}).join('')}</div>`:'<div class="card empty">Nenhuma turma ainda. Use “Nova turma” para começar.</div>';
+};
+function formTurma(t={}){
+ const novo=!t.id;
+ openM(novo?'Nova turma':'Editar turma',`<form id="ft2" class="form">
+  ${F('nome','Nome da turma *',t.nome,'text','required')}
+  ${SEL('segmento','Segmento',t.segmento,['','Berçário','Maternal I','Maternal II','Jardim I','Jardim II','Pré-escola','Contraturno'])}
+  ${SEL('turno','Turno',t.turno,['','Manhã','Tarde','Integral'])}
+  ${F('capacidade','Capacidade (vagas)',t.capacidade,'number')}
+  ${F('professora','Professora',t.professora)}
+  ${F('auxiliar','Auxiliar',t.auxiliar)}
+  ${F('sala','Sala',t.sala)}
+  ${F('faixa','Faixa etária',t.faixa)}
+ </form>`,`${novo?'':`<button class="btn d" data-act="delTurma" data-id="${esc(t.id)}">Excluir</button><span class="sp"></span>`}<button class="btn" data-act="close">Cancelar</button><button class="btn p" form="ft2">Salvar</button>`);
+ $('#ft2').onsubmit=async e=>{e.preventDefault();await put('turmas',{...t,...fdata(e.target)});closeM();toast('Turma salva')};
+}
+
+R.frequencia=()=>{
+ if(!ui.fturma&&S.turmas.length)ui.fturma=[...S.turmas].sort(byName)[0].id;
+ const tabs=`<div class="tabs"><button data-act="ftab" data-v="dia" class="${ui.ftabF==='dia'?'on':''}">Chamada do dia</button><button data-act="ftab" data-v="mes" class="${ui.ftabF==='mes'?'on':''}">Relatório do mês</button></div>`;
+ const selT=`<select id="fturma" style="flex:1 1 180px">${[...S.turmas].sort(byName).map(t=>`<option value="${esc(t.id)}" ${t.id===ui.fturma?'selected':''}>${esc(t.nome)}</option>`).join('')}</select>`;
+ if(!S.turmas.length)return '<div class="card empty">Cadastre as turmas para fazer a chamada.</div>';
+ const al=ativos().filter(a=>a.turmaId===ui.fturma).sort(byName);
+ if(ui.ftabF==='mes'){
+  return tabs+`<div class="row" style="margin-bottom:14px">${selT}<input type="month" id="fmes" value="${esc(ui.fmes)}" style="flex:1 1 160px"><button class="btn" data-act="doc" data-t="freqmes" data-id="${esc(ui.fturma)}">Imprimir</button></div>
+  <div class="card" style="padding:6px 14px">${al.length?`<table class="stack"><thead><tr><th>Aluno</th><th>Presenças</th><th>Faltas</th><th>Justif.</th><th>Frequência</th></tr></thead><tbody>${al.map(a=>{const q=freqAluno(a.id,ui.fmes),pc=q.tot?Math.round(q.p/q.tot*100):null;return `<tr><td><b>${esc(a.nome)}</b></td><td>${q.p}</td><td>${q.f}</td><td>${q.j}</td><td>${pc===null?'–':`<span class="tag ${pc<75?'t-r':'t-g'}">${pc}%</span>`}</td></tr>`}).join('')}</tbody></table>`:'<p class="empty">Sem alunos ativos nesta turma.</p>'}</div><p class="small muted">Frequência abaixo de 75% aparece em vermelho.</p>`;
+ }
+ const reg=regDia(ui.fdate,ui.fturma);
+ const c={P:0,F:0,J:0};al.forEach(a=>{const v=reg[a.id];if(v)c[v]++});
+ return tabs+`<div class="row" style="margin-bottom:14px">${selT}<input type="date" id="fdate" value="${esc(ui.fdate)}" style="flex:1 1 160px"><button class="btn y" data-act="todosP">Todos presentes</button></div>
+ <div class="row small" style="margin-bottom:10px"><span class="tag t-g">${c.P} presentes</span><span class="tag t-r">${c.F} faltas</span><span class="tag t-y">${c.J} justificadas</span><span class="muted">${al.filter(a=>!reg[a.id]).length} sem registro</span></div>
+ <div class="card" style="padding:4px 14px"><div class="list">${al.length?al.map(a=>`<div><div class="av">${esc(ini(a.nome))}</div><div class="sp"><b>${esc(a.nome)}</b>${a.alergias?`<div class="small" style="color:var(--r)">Alergia: ${esc(a.alergias)}</div>`:''}</div><div class="pf">${['P','F','J'].map(k=>`<button class="${k} ${reg[a.id]===k?'on':''}" data-act="marca" data-id="${esc(a.id)}" data-v="${k}" aria-label="${({P:'Presente',F:'Falta',J:'Justificada'})[k]}">${k}</button>`).join('')}</div></div>`).join(''):'<p class="empty">Sem alunos ativos nesta turma.</p>'}</div></div>
+ <p class="small muted">P = presente · F = falta · J = falta justificada. Cada toque salva na hora.</p>`;
+};
+function gravaFreq(date,tid,mudancas){
+ const ym=date.slice(0,7),dia=String(+date.slice(8)),fid=ym+'_'+tid;
+ const f=S.freq.find(x=>x.id===fid)||{id:fid,ym,turmaId:tid,reg:{}};
+ const d={...((f.reg||{})[dia]||{})};
+ for(const[aid,v]of Object.entries(mudancas)){if(v)d[aid]=v;else delete d[aid]}
+ const novo={...f,reg:{...(f.reg||{}),[dia]:d},atualizado:new Date().toISOString()};
+ if(mode==='fb'){
+  localPut('freq',novo);
+  const del=firebase.firestore.FieldValue.delete();
+  bg(db.doc('frequencia/'+fid).set({ym,turmaId:tid,atualizado:novo.atualizado,reg:{[dia]:Object.fromEntries(Object.entries(mudancas).map(([k,v])=>[k,v||del]))}},{merge:true}));
+  render();
+ }else put('freq',novo);
+}
+function marca(id,v){const cur=regDia(ui.fdate,ui.fturma)[id];gravaFreq(ui.fdate,ui.fturma,{[id]:cur===v?null:v})}
+
+const tagMens=m=>{const s=stMens(m);return `<span class="tag ${s==='pago'?'t-g':s==='atrasado'?'t-r':'t-y'}">${s==='pago'?'Pago':s==='atrasado'?'Atrasado':'Em aberto'}</span>`};
+R.financeiro=()=>{
+ const tabs=`<div class="tabs">${[['mens','Mensalidades'],['caixa','Entradas e saídas'],['resumo','Resumo do mês'],['inad','Inadimplência']].map(([k,l])=>`<button data-act="ftabfin" data-v="${k}" class="${ui.ftab===k?'on':''}">${l}</button>`).join('')}</div>`;
+ if(ui.ftab==='mens'){
+  $('#tact').innerHTML=`<button class="btn p" data-act="gerarMens">Gerar mensalidades</button>`;
+  const l=S.mens.filter(m=>m.competencia===ui.fcomp&&(!ui.fst||stMens(m)===ui.fst)).map(m=>({m,a:A(m.alunoId)})).sort((x,y)=>byName(x.a||{},y.a||{}));
+  const all=S.mens.filter(m=>m.competencia===ui.fcomp);
+  const sum=s=>all.filter(m=>stMens(m)===s).reduce((t,m)=>t+num(m.valor),0);
+  return tabs+`<div class="row" style="margin-bottom:14px"><input type="month" id="fcomp" value="${esc(ui.fcomp)}" style="flex:1 1 160px"><select id="fst" style="flex:1 1 160px">${[['','Todas'],['aberto','Em aberto'],['atrasado','Atrasadas'],['pago','Pagas']].map(([v,t])=>`<option value="${v}" ${v===ui.fst?'selected':''}>${t}</option>`).join('')}</select><button class="btn" data-act="novaMens">+ Cobrança avulsa</button></div>
+  <div class="grid g4" style="margin-bottom:14px"><div class="card kpi"><div class="l">Recebido</div><div class="n money" style="color:var(--g)">${brl(all.filter(m=>m.status==='pago').reduce((t,m)=>t+num(m.valorPago??m.valor),0))}</div></div><div class="card kpi"><div class="l">Em aberto</div><div class="n money">${brl(sum('aberto'))}</div></div><div class="card kpi warn"><div class="l">Atrasado</div><div class="n money">${brl(sum('atrasado'))}</div></div></div>
+  <div class="card" style="padding:6px 14px">${l.length?`<table class="stack"><thead><tr><th>Aluno</th><th>Descrição</th><th>Vencimento</th><th>Valor</th><th>Situação</th><th></th></tr></thead><tbody>${l.map(({m,a})=>`<tr><td><b>${esc(a?.nome||'Aluno removido')}</b></td><td>${esc(m.descricao||'Mensalidade')}</td><td>${fd(m.vencimento)}</td><td class="money">${brl(m.valor)}</td><td>${tagMens(m)}${m.status==='pago'?`<div class="small muted">${fd(m.dataPagamento)} · ${esc(m.forma||'')}</div>`:''}</td><td><div class="row" style="gap:6px;justify-content:flex-end">${m.status==='pago'?`<button class="btn sm" data-act="doc" data-t="recibo" data-id="${esc(m.id)}">Recibo</button>`:`<button class="btn sm p" data-act="pagar" data-id="${esc(m.id)}">Receber</button>${a?.r1tel?`<a class="btn sm" target="_blank" rel="noopener" href="${esc(wa(a.r1tel,msgCobranca(m,a)))}">Cobrar</a>`:''}`}<button class="btn sm" data-act="editMens" data-id="${esc(m.id)}" aria-label="Editar">…</button></div></td></tr>`).join('')}</tbody></table>`:`<p class="empty">Nenhuma cobrança em ${esc(fmes(ui.fcomp))}. Use “Gerar mensalidades” para criar as cobranças de todos os alunos ativos.</p>`}</div>`;
+ }
+ if(ui.ftab==='caixa'){
+  $('#tact').innerHTML=`<button class="btn p" data-act="novoLanc">+ Lançamento</button>`;
+  const l=S.lanc.filter(x=>x.data.startsWith(ui.fcomp)).sort((a,b)=>b.data.localeCompare(a.data));
+  return tabs+`<div class="row" style="margin-bottom:14px"><input type="month" id="fcomp" value="${esc(ui.fcomp)}" style="max-width:220px"></div>
+  <div class="card" style="padding:6px 14px">${l.length?`<table class="stack"><thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Valor</th><th></th></tr></thead><tbody>${l.map(x=>`<tr><td>${fd(x.data)}</td><td><b>${esc(x.descricao)}</b></td><td>${esc(x.categoria||'')}</td><td class="money" style="color:${x.tipo==='saida'?'var(--r)':'var(--g)'};font-weight:800">${x.tipo==='saida'?'− ':'+ '}${brl(x.valor)}</td><td><button class="btn sm" data-act="editLanc" data-id="${esc(x.id)}">Editar</button></td></tr>`).join('')}</tbody></table>`:'<p class="empty">Nenhum lançamento neste mês. Registre aqui despesas (salários, aluguel, materiais) e outras receitas (uniformes, eventos, matrículas).</p>'}</div><p class="small muted">Mensalidades recebidas entram automaticamente no resumo; não precisam ser lançadas aqui.</p>`;
+ }
+ if(ui.ftab==='resumo'){
+  const ym=ui.fcomp;
+  const mens=S.mens.filter(m=>m.status==='pago'&&(m.dataPagamento||'').startsWith(ym)).reduce((s,m)=>s+num(m.valorPago??m.valor),0);
+  const la=S.lanc.filter(x=>x.data.startsWith(ym));
+  const ent=la.filter(x=>x.tipo!=='saida'),sai=la.filter(x=>x.tipo==='saida');
+  const te=mens+ent.reduce((s,x)=>s+num(x.valor),0),ts=sai.reduce((s,x)=>s+num(x.valor),0);
+  const cat={};sai.forEach(x=>{const k=x.categoria||'Outros';cat[k]=(cat[k]||0)+num(x.valor)});
+  const cats=Object.entries(cat).sort((a,b)=>b[1]-a[1]),mx=cats[0]?.[1]||1;
+  return tabs+`<div class="row" style="margin-bottom:14px"><input type="month" id="fcomp" value="${esc(ym)}" style="max-width:220px"><button class="btn" data-act="doc" data-t="resumo" data-id="${esc(ym)}">Imprimir</button></div>
+  <div class="grid g4"><div class="card kpi"><div class="l">Entradas</div><div class="n money" style="color:var(--g)">${brl(te)}</div><div class="s">${brl(mens)} de mensalidades</div></div><div class="card kpi"><div class="l">Saídas</div><div class="n money" style="color:var(--r)">${brl(ts)}</div></div><div class="card kpi hl"><div class="l">Saldo do mês</div><div class="n money">${brl(te-ts)}</div></div></div>
+  <div class="card sec"><h2 style="font-size:20px;margin-bottom:8px">Despesas por categoria</h2>${cats.length?cats.map(([k,v])=>`<div style="margin:10px 0"><div class="row small"><b>${esc(k)}</b><span class="sp"></span><span class="money">${brl(v)}</span></div><div class="bar"><i style="width:${v/mx*100}%;background:var(--r)"></i></div></div>`).join(''):'<p class="muted">Nenhuma despesa lançada.</p>'}</div>`;
+ }
+ const at=S.mens.filter(m=>stMens(m)==='atrasado');const g={};at.forEach(m=>{(g[m.alunoId]=g[m.alunoId]||[]).push(m)});
+ const l=Object.entries(g).map(([id,ms])=>({a:A(id),ms,t:ms.reduce((s,m)=>s+num(m.valor),0)})).sort((x,y)=>y.t-x.t);
+ return tabs+`<div class="row" style="margin-bottom:14px"><span class="muted">Total em atraso: <b class="money" style="color:var(--r)">${brl(l.reduce((s,x)=>s+x.t,0))}</b> · ${l.length} família(s)</span><span class="sp"></span><button class="btn" data-act="doc" data-t="inad" data-id="x">Imprimir relatório</button></div>
+ <div class="card" style="padding:6px 14px">${l.length?`<table class="stack"><thead><tr><th>Aluno</th><th>Responsável</th><th>Meses</th><th>Total</th><th></th></tr></thead><tbody>${l.map(({a,ms,t})=>`<tr><td><b>${esc(a?.nome||'Aluno removido')}</b></td><td>${esc(a?.r1nome||'')}<div class="small muted">${esc(a?.r1tel||'')}</div></td><td>${ms.map(m=>esc(fd(m.competencia))).join(', ')}</td><td class="money" style="color:var(--r);font-weight:800">${brl(t)}</td><td>${a?.r1tel?`<a class="btn sm" target="_blank" rel="noopener" href="${esc(wa(a.r1tel,`Olá, ${(a.r1nome||'').split(' ')[0]}! A secretaria do ${S.escola.fantasia||'Grilinho Falante'} informa que constam em aberto as mensalidades de ${a.nome.split(' ')[0]}: ${ms.map(m=>fmes(m.competencia)).join(', ')}, total de ${brl(t)}.${S.escola.pix?' Chave PIX: '+S.escola.pix+'.':''} Se já pagou, por favor desconsidere. Obrigado!`))}">Cobrar</a>`:''}</td></tr>`).join('')}</tbody></table>`:'<p class="empty">Nenhuma família em atraso.</p>'}</div>`;
+};
+const msgCobranca=(m,a)=>`Olá, ${(a.r1nome||'').split(' ')[0]}! Lembrete da secretaria do ${S.escola.fantasia||'Grilinho Falante'}: a mensalidade de ${fmes(m.competencia)} de ${a.nome.split(' ')[0]}, no valor de ${brl(m.valor)}, vence em ${fd(m.vencimento)}.${S.escola.pix?' Chave PIX: '+S.escola.pix+'.':''} Obrigado!`;
+async function gerarMens(){
+ const ym=ui.fcomp;const al=ativos();let n=0;
+ const ja=new Set(S.mens.filter(m=>m.competencia===ym&&!m.avulsa).map(m=>m.alunoId));
+ const falta=al.filter(a=>!ja.has(a.id));
+ if(!falta.length){toast('Todas as mensalidades de '+fmes(ym)+' já foram geradas');return}
+ ask(`Gerar ${falta.length} mensalidade(s) de ${fmes(ym)} para os alunos ativos?`,'Gerar',async()=>{
+  for(const a of falta){const dia=Math.min(28,num(a.diaVenc)||num(S.escola.vencimento)||10);const v=valorAluno(a);await put('mens',{alunoId:a.id,competencia:ym,valor:v,vencimento:ym+'-'+pad(dia),status:'aberto',descricao:'Mensalidade'});n++}
+  toast(n+' mensalidade(s) gerada(s)');
+ },false);
+}
+function formMens(m={}){
+ const novo=!m.id;
+ openM(novo?'Cobrança avulsa':'Editar cobrança',`<form id="fm" class="form">
+  ${SEL('alunoId','Aluno *',m.alunoId,[...S.alunos].sort(byName).map(a=>[a.id,a.nome]),'full')}
+  ${F('descricao','Descrição',m.descricao||(novo?'':'Mensalidade'))}
+  ${F('competencia','Competência',m.competencia||ui.fcomp,'month')}
+  ${F('valor','Valor (R$) *',m.valor,'number','required')}
+  ${F('vencimento','Vencimento',m.vencimento||today(),'date')}
+ </form>`,`${novo?'':`<button class="btn d" data-act="delMens" data-id="${esc(m.id)}">Excluir</button>${m.status==='pago'?`<button class="btn" data-act="estornar" data-id="${esc(m.id)}">Desfazer pagamento</button>`:''}<span class="sp"></span>`}<button class="btn" data-act="close">Cancelar</button><button class="btn p" form="fm">Salvar</button>`);
+ $('#fm').onsubmit=async e=>{e.preventDefault();const d=fdata(e.target);await put('mens',{status:'aberto',avulsa:novo,...m,...d,valor:num(d.valor),descricao:d.descricao||'Cobrança avulsa'});closeM();toast('Cobrança salva')};
+}
+function pagar(id){
+ const m=S.mens.find(x=>x.id===id),a=A(m.alunoId);
+ openM('Receber pagamento',`<p><b>${esc(a?.nome||'')}</b> · ${esc(m.descricao||'Mensalidade')} de ${esc(fmes(m.competencia))}</p><form id="fp" class="form">
+  ${F('valorPago','Valor recebido (R$)',m.valor,'number','required')}
+  ${F('dataPagamento','Data do pagamento',today(),'date')}
+  ${SEL('forma','Forma de pagamento','PIX',['PIX','Dinheiro','Cartão de débito','Cartão de crédito','Boleto','Transferência'])}
+ </form>`,`<button class="btn" data-act="close">Cancelar</button><button class="btn p" form="fp">Confirmar recebimento</button>`);
+ $('#fp').onsubmit=async e=>{e.preventDefault();const d=fdata(e.target);await put('mens',{...m,...d,valorPago:num(d.valorPago),status:'pago'});closeM();toast('Pagamento registrado')};
+}
+const CATS_S=['Salários e encargos','Aluguel','Água, luz e internet','Alimentação','Material pedagógico','Material de limpeza','Manutenção','Impostos','Outros'];
+const CATS_E=['Matrícula','Uniforme','Material escolar','Eventos','Colônia de férias','Outros'];
+function formLanc(x={}){
+ const novo=!x.id;
+ openM(novo?'Novo lançamento':'Editar lançamento',`<form id="fl" class="form">
+  ${SEL('tipo','Tipo',x.tipo||'saida',[['saida','Saída (despesa)'],['entrada','Entrada (receita)']])}
+  ${F('data','Data',x.data||today(),'date')}
+  ${F('descricao','Descrição *',x.descricao,'text','required full')}
+  <label>Categoria<input name="categoria" list="cats" value="${esc(x.categoria||'')}"></label><datalist id="cats">${[...CATS_S,...CATS_E].map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
+  ${F('valor','Valor (R$) *',x.valor,'number','required')}
+ </form>`,`${novo?'':`<button class="btn d" data-act="delLanc" data-id="${esc(x.id)}">Excluir</button><span class="sp"></span>`}<button class="btn" data-act="close">Cancelar</button><button class="btn p" form="fl">Salvar</button>`);
+ $('#fl').onsubmit=async e=>{e.preventDefault();const d=fdata(e.target);await put('lanc',{...x,...d,valor:num(d.valor)});closeM();toast('Lançamento salvo')};
+}
+
+R.documentos=()=>{
+ const D=[['declaracao','Declaração de matrícula','Comprova que a criança está matriculada e frequenta a escola.','aluno'],['decfreq','Declaração de frequência','Informa a frequência do aluno no mês escolhido.','aluno'],['ficha','Ficha cadastral','Todos os dados do aluno, responsáveis e saúde.','aluno'],['transfer','Declaração de transferência','Para a família levar à nova escola.','aluno'],['passeio','Autorização de passeio','Para os responsáveis assinarem antes de saídas.','turma'],['lista','Lista da turma','Nomes, idades e contatos, com espaço para assinatura.','turma'],['freqmes','Diário de frequência','Grade do mês com presenças da turma.','turma'],['inad','Relatório de inadimplência','Mensalidades em atraso por família.','nada'],['resumo','Resumo financeiro do mês','Entradas, saídas e saldo.','nada']];
+ return `<p class="muted" style="margin-top:-6px">Escolha o documento, o aluno ou a turma, e gere. Você poderá imprimir ou baixar.</p><div class="grid g2">${D.map(([k,t,d,w])=>`<div class="card"><h2 style="font-size:21px">${t}</h2><p class="muted small" style="margin:4px 0 10px">${d}</p><div class="row">${w==='aluno'?`<select id="d_${k}" style="flex:1 1 200px">${[...S.alunos].sort(byName).map(a=>`<option value="${esc(a.id)}">${esc(a.nome)}</option>`).join('')}</select>`:w==='turma'?`<select id="d_${k}" style="flex:1 1 200px">${[...S.turmas].sort(byName).map(t=>`<option value="${esc(t.id)}">${esc(t.nome)}</option>`).join('')}</select>`:''}<button class="btn p" data-act="gerarDoc" data-t="${k}">Gerar</button></div></div>`).join('')}</div>`;
+};
+
+R.comunicados=()=>{
+ const tabs=`<div class="tabs"><button data-act="ctab" data-v="com" class="${ui.ctab==='com'?'on':''}">Comunicados</button><button data-act="ctab" data-v="ag" class="${ui.ctab==='ag'?'on':''}">Agenda escolar</button></div>`;
+ if(ui.ctab==='ag'){
+  $('#tact').innerHTML=`<button class="btn p" data-act="novoEv">+ Evento</button>`;
+  const l=[...S.agenda].sort((a,b)=>a.data.localeCompare(b.data));const fut=l.filter(e=>e.data>=today()),pas=l.filter(e=>e.data<today()).reverse();
+  const it=e=>`<div style="cursor:pointer" data-act="editEv" data-id="${esc(e.id)}"><div class="av" style="background:var(--gl);color:var(--g);border-radius:12px;width:52px;line-height:1.05;text-align:center;font-size:13px"><span><b style="font-size:19px">${e.data.slice(8)}</b><br>${MESES[+e.data.slice(5,7)-1].slice(0,3)}</span></div><div class="sp"><b>${esc(e.titulo)}</b><div class="small muted">${esc(e.tipo||'')}${e.hora?' · '+esc(e.hora):''}${e.dataFim?' · até '+fd(e.dataFim):''}</div>${e.desc?`<div class="small">${esc(e.desc)}</div>`:''}</div></div>`;
+  return tabs+`<div class="card"><h2 style="font-size:20px">Próximos</h2><div class="list">${fut.map(it).join('')||'<p class="empty">Nada agendado.</p>'}</div></div>${pas.length?`<details class="sec"><summary style="cursor:pointer;font-weight:800">Eventos passados (${pas.length})</summary><div class="card list" style="margin-top:8px">${pas.map(it).join('')}</div></details>`:''}`;
+ }
+ $('#tact').innerHTML=`<button class="btn p" data-act="novoCom">+ Comunicado</button>`;
+ const l=[...S.com].sort((a,b)=>(b.data||'').localeCompare(a.data||''));
+ return tabs+(l.length?`<div class="grid">${l.map(c=>`<div class="card"><div class="row"><div class="sp"><h2 style="font-size:21px">${esc(c.titulo)}</h2><div class="small muted">${fd(c.data)} · Para: ${esc(c.destino?turmaNome(c.destino):'Todas as famílias')}</div></div></div><p style="white-space:pre-line;margin:10px 0">${esc(c.texto)}</p><div class="row"><a class="btn sm y" target="_blank" rel="noopener" href="${esc(wa('',`*${c.titulo}*\n\n${c.texto}\n\n${S.escola.fantasia||'Grilinho Falante'}`))}">Enviar no WhatsApp</a><button class="btn sm" data-act="copiaCom" data-id="${esc(c.id)}">Copiar texto</button><button class="btn sm" data-act="contatos" data-id="${esc(c.destino||'')}">Telefones das famílias</button><span class="sp"></span><button class="btn sm" data-act="editCom" data-id="${esc(c.id)}">Editar</button></div></div>`).join('')}</div>`:'<div class="card empty">Nenhum comunicado. Crie avisos para as famílias e envie pelo WhatsApp.</div>');
+};
+function formCom(c={}){
+ const novo=!c.id;
+ openM(novo?'Novo comunicado':'Editar comunicado',`<form id="fc" class="form">
+  ${F('titulo','Título *',c.titulo,'text','required full')}
+  ${F('data','Data',c.data||today(),'date')}
+  ${SEL('destino','Para',c.destino,turmaOpts('Todas as famílias'))}
+  ${F('texto','Mensagem *',c.texto,'textarea')}
+ </form>`,`${novo?'':`<button class="btn d" data-act="delCom" data-id="${esc(c.id)}">Excluir</button><span class="sp"></span>`}<button class="btn" data-act="close">Cancelar</button><button class="btn p" form="fc">Salvar</button>`);
+ $('#fc textarea').required=true;
+ $('#fc').onsubmit=async e=>{e.preventDefault();await put('com',{...c,...fdata(e.target)});closeM();toast('Comunicado salvo')};
+}
+function formEv(e={}){
+ const novo=!e.id;
+ openM(novo?'Novo evento':'Editar evento',`<form id="fe" class="form">
+  ${F('titulo','Título *',e.titulo,'text','required full')}
+  ${F('data','Data *',e.data||today(),'date','required')}
+  ${F('dataFim','Até (opcional)',e.dataFim,'date')}
+  ${F('hora','Horário',e.hora,'time')}
+  ${SEL('tipo','Tipo',e.tipo||'Evento',['Evento','Reunião de pais','Feriado','Recesso','Passeio','Festa','Formação de professores','Prazo'])}
+  ${F('desc','Detalhes',e.desc,'textarea')}
+ </form>`,`${novo?'':`<button class="btn d" data-act="delEv" data-id="${esc(e.id)}">Excluir</button><span class="sp"></span>`}<button class="btn" data-act="close">Cancelar</button><button class="btn p" form="fe">Salvar</button>`);
+ $('#fe').onsubmit=async ev=>{ev.preventDefault();await put('agenda',{...e,...fdata(ev.target)});closeM();toast('Evento salvo')};
+}
+
+R.equipe=()=>{
+ $('#tact').innerHTML=`<button class="btn p" data-act="novoFunc">+ Funcionário</button>`;
+ const l=[...S.func].sort(byName);
+ const folha=l.filter(f=>f.situacao!=='Desligado').reduce((s,f)=>s+num(f.salario),0);
+ return `<p class="muted" style="margin-top:-6px">${l.filter(f=>f.situacao!=='Desligado').length} pessoa(s) ativa(s) · folha mensal estimada <b class="money">${brl(folha)}</b></p>
+ <div class="card" style="padding:6px 14px">${l.length?`<table class="stack"><thead><tr><th>Nome</th><th>Função</th><th>Contato</th><th>Admissão</th><th>Situação</th></tr></thead><tbody>${l.map(f=>`<tr class="click" data-act="editFunc" data-id="${esc(f.id)}"><td><b>${esc(f.nome)}</b></td><td>${esc(f.cargo||'')}</td><td>${esc(f.telefone||'')}<div class="small muted">${esc(f.email||'')}</div></td><td>${fd(f.admissao)}</td><td><span class="tag ${f.situacao==='Desligado'?'t-m':f.situacao==='Férias'||f.situacao==='Afastado'?'t-y':'t-g'}">${esc(f.situacao||'Ativo')}</span></td></tr>`).join('')}</tbody></table>`:'<p class="empty">Cadastre professoras, auxiliares, cozinha, limpeza e administração.</p>'}</div>`;
+};
+function formFunc(f={}){
+ const novo=!f.id;
+ openM(novo?'Novo funcionário':'Editar funcionário',`<form id="ff" class="form">
+  ${F('nome','Nome completo *',f.nome,'text','required full')}
+  <label>Função<input name="cargo" list="cargos" value="${esc(f.cargo||'')}"></label><datalist id="cargos">${['Diretora','Coordenadora pedagógica','Secretária','Professora','Auxiliar de classe','Cozinheira','Auxiliar de limpeza','Porteiro'].map(c=>`<option value="${c}">`).join('')}</datalist>
+  ${SEL('situacao','Situação',f.situacao||'Ativo',['Ativo','Férias','Afastado','Desligado'])}
+  ${F('telefone','Telefone',f.telefone,'tel')}
+  ${F('email','E-mail',f.email,'email')}
+  ${F('cpf','CPF',f.cpf)}
+  ${F('admissao','Admissão',f.admissao,'date')}
+  ${F('salario','Salário (R$)',f.salario,'number')}
+  ${F('horario','Horário de trabalho',f.horario)}
+  ${F('obs','Observações',f.obs,'textarea')}
+ </form>`,`${novo?'':`<button class="btn d" data-act="delFunc" data-id="${esc(f.id)}">Excluir</button><span class="sp"></span>`}<button class="btn" data-act="close">Cancelar</button><button class="btn p" form="ff">Salvar</button>`);
+ $('#ff').onsubmit=async e=>{e.preventDefault();const d=fdata(e.target);await put('func',{...f,...d,salario:num(d.salario)});closeM();toast('Salvo')};
+}
+
+R.config=()=>{
+ const e=S.escola;
+ return `<form id="fesc" class="card"><h2 style="font-size:22px;margin-bottom:12px">Dados da escola</h2><div class="form">
+  ${F('nome','Razão social / nome oficial',e.nome,'text','full')}
+  ${F('fantasia','Nome curto',e.fantasia)}
+  ${F('cnpj','CNPJ',e.cnpj)}
+  ${F('telefone','Telefone / WhatsApp',e.telefone)}
+  ${F('email','E-mail',e.email,'email')}
+  ${F('endereco','Endereço',e.endereco,'text','full')}
+  ${F('cidade','Cidade / UF',e.cidade)}
+  ${F('diretora','Diretora',e.diretora)}
+  ${F('secretaria','Secretária',e.secretaria)}
+  ${F('anoLetivo','Ano letivo',e.anoLetivo,'number')}
+  ${F('valorPadrao','Mensalidade padrão (R$)',e.valorPadrao,'number')}
+  ${F('vencimento','Dia de vencimento padrão',e.vencimento,'number')}
+  ${F('pix','Chave PIX (aparece nas cobranças)',e.pix)}
+ </div><div class="row" style="margin-top:14px"><span class="sp"></span><button class="btn p">Salvar dados da escola</button></div></form>
+ <div class="card sec"><h2 style="font-size:22px">Backup dos dados</h2><p class="muted">${mode!=='local'?'Os dados ficam guardados na nuvem e aparecem para todas as pessoas da equipe com acesso a este app. Mesmo assim, baixe uma cópia de segurança de vez em quando.':'Os dados ficam guardados somente neste aparelho. Baixe uma cópia de segurança toda semana e guarde no Drive ou e-mail; ela também serve para passar os dados para outro aparelho.'}</p>
+  <div class="row"><button class="btn p" data-act="backup">Baixar backup</button><button class="btn" data-act="copyBackup">Copiar backup</button><label class="btn" style="color:var(--ink);font-size:15px">Restaurar de arquivo<input type="file" id="restore" accept=".json,application/json" hidden></label></div>
+ </div>
+ ${secNuvem()}
+ <div class="card sec"><h2 style="font-size:22px">Outras ações</h2><p class="muted">Para conhecer o sistema, carregue turmas, alunos e mensalidades fictícias. Elas ficam marcadas como exemplo e podem ser apagadas depois.</p>
+  <div class="row"><button class="btn y" data-act="exemplo">Carregar dados de exemplo</button><button class="btn" data-act="limpaEx">Apagar dados de exemplo</button><span class="sp"></span>${mode!=='fb'||meuAcesso?.papel==='admin'?'<button class="btn d" data-act="apagaTudo">Apagar todos os dados</button>':''}</div>
+ </div>
+ <p class="small muted sec">Secretaria Grilinho Falante · versão 1.1 · ${({fb:'sincronizado (Firebase)',db:'nuvem do Claude',local:'dados neste aparelho'})[mode]}</p>`;
+};
+
+/* ---------- documentos ---------- */
+const LOGO='<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="31" fill="#f5c02e"/><ellipse cx="28" cy="38" rx="16" ry="10" fill="#4da64a"/><path d="M14 40l-6 10M22 46l-3 9M34 46l3 9" stroke="#1d6b3c" stroke-width="3" stroke-linecap="round"/><circle cx="44" cy="28" r="9" fill="#7cc95a"/><circle cx="47" cy="26" r="2.6" fill="#17261c"/><path d="M40 20c2-8 6-12 12-13M44 21c4-6 9-8 14-7" stroke="#1d2a10" stroke-width="2" fill="none"/></svg>';
+const head=()=>{const e=S.escola;return `<div class="ph">${LOGO}<div><b>${esc(e.nome)}</b><div style="font-size:12px">${esc([e.cnpj&&'CNPJ '+e.cnpj,e.endereco,e.cidade].filter(Boolean).join(' · '))}<br>${esc([e.telefone,e.email].filter(Boolean).join(' · '))}</div></div></div>`};
+const sig=(n,c)=>`<div class="sig"><span>${esc(n||'')}<br><small>${esc(c)}</small></span></div>`;
+const local=()=>`<p style="text-align:right;margin-top:30px">${esc(S.escola.cidade?S.escola.cidade.split('/')[0].trim()+', ':'')}${fext(today())}.</p>`;
+function docHTML(t,id){
+ const e=S.escola;
+ if(['declaracao','decfreq','ficha','transfer'].includes(t)){
+  const a=A(id);if(!a)return null;const tu=T(a.turmaId);
+  if(t==='declaracao')return [`Declaração - ${a.nome}`,`${head()}<h1>DECLARAÇÃO DE MATRÍCULA</h1><p>Declaramos, para os devidos fins, que <b>${esc(a.nome)}</b>${a.nascimento?`, nascido(a) em ${fd(a.nascimento)}`:''}, filho(a) de ${esc([a.r1nome,a.r2nome].filter(Boolean).join(' e ')||'—')}, encontra-se regularmente matriculado(a) nesta instituição de ensino no ano letivo de ${esc(e.anoLetivo)}, na turma <b>${esc(tu?.nome||'—')}</b>${tu?.segmento?` (${esc(tu.segmento)})`:''}${(a.periodo||tu?.turno)?((a.periodo||tu.turno)==='Integral'?', em período integral':`, no período da ${esc((a.periodo||tu.turno).toLowerCase())}`):''}, sob o número de matrícula ${esc(a.matricula||'—')}.</p><p>Por ser expressão da verdade, firmamos a presente declaração.</p>${local()}${sig(e.secretaria||e.diretora,e.secretaria?'Secretaria escolar':'Direção')}`];
+  if(t==='decfreq'){const q=freqAluno(a.id,ui.fmes);return [`Declaração de frequência - ${a.nome}`,`${head()}<h1>DECLARAÇÃO DE FREQUÊNCIA</h1><p>Declaramos, para os devidos fins, que <b>${esc(a.nome)}</b>, matrícula ${esc(a.matricula||'—')}, aluno(a) da turma ${esc(tu?.nome||'—')} desta instituição, ${q.tot?`registrou no mês de ${esc(fmes(ui.fmes))} <b>${q.p}</b> presença(s) em ${q.tot} dia(s) letivo(s) registrado(s), o que corresponde a <b>${Math.round(q.p/q.tot*100)}%</b> de frequência${q.j?`, com ${q.j} falta(s) justificada(s)`:''}`:`frequenta regularmente as atividades escolares no ano letivo de ${esc(e.anoLetivo)}`}.</p><p>Por ser expressão da verdade, firmamos a presente.</p>${local()}${sig(e.secretaria||e.diretora,'Secretaria escolar')}`]}
+  if(t==='transfer')return [`Transferência - ${a.nome}`,`${head()}<h1>DECLARAÇÃO DE TRANSFERÊNCIA</h1><p>Declaramos que <b>${esc(a.nome)}</b>${a.nascimento?`, nascido(a) em ${fd(a.nascimento)}`:''}, filho(a) de ${esc([a.r1nome,a.r2nome].filter(Boolean).join(' e ')||'—')}, esteve matriculado(a) nesta instituição na turma ${esc(tu?.nome||'—')}${tu?.segmento?` (${esc(tu.segmento)})`:''}, no ano letivo de ${esc(e.anoLetivo)}, tendo solicitado transferência nesta data, podendo ser matriculado(a) em etapa compatível com sua idade.</p><p>Por ser expressão da verdade, firmamos a presente.</p>${local()}${sig(e.diretora,'Direção')}`];
+  const L=(l,v)=>`<tr><th style="width:34%;background:#f1f5ef">${l}</th><td>${esc(v||'')}</td></tr>`;
+  return [`Ficha - ${a.nome}`,`${head()}<h1>FICHA CADASTRAL DO ALUNO</h1><table>${L('Nome',a.nome)}${L('Matrícula',a.matricula)}${L('Nascimento',fd(a.nascimento)+(a.nascimento?' ('+idade(a.nascimento)+')':''))}${L('Sexo',a.sexo)}${L('CPF',a.cpf)}${L('Naturalidade',a.naturalidade)}${L('Certidão',a.certidao)}${L('Turma',tu?.nome)}${L('Período',a.periodo||tu?.turno)}${L('Situação',a.status)}${L('Data de matrícula',fd(a.dataMatricula))}${L('Endereço',a.endereco)}</table><h3 style="margin:16px 0 6px">Responsáveis</h3><table>${[1,2].map(i=>a['r'+i+'nome']?L(`${a['r'+i+'par']||'Responsável '+i}`,[a['r'+i+'nome'],a['r'+i+'cpf']&&'CPF '+a['r'+i+'cpf'],a['r'+i+'tel'],a['r'+i+'email'],a['r'+i+'prof']].filter(Boolean).join(' · ')):'').join('')}${L('Autorizados a buscar',a.autorizados)}${L('Uso de imagem',a.imagem)}</table><h3 style="margin:16px 0 6px">Saúde</h3><table>${L('Alergias',a.alergias||'Nenhuma informada')}${L('Medicamentos',a.medicamentos)}${L('Restrições alimentares',a.restricoes)}${L('Tipo sanguíneo',a.sangue)}${L('Plano de saúde',a.plano)}${L('Pediatra',a.pediatra)}</table>${a.obs?`<h3 style="margin:16px 0 6px">Observações</h3><p>${esc(a.obs)}</p>`:''}${local()}<div style="display:flex;gap:20px;justify-content:space-around;flex-wrap:wrap">${sig(a.r1nome,'Responsável')}${sig(e.secretaria,'Secretaria')}</div>`];
+ }
+ if(['lista','passeio','freqmes'].includes(t)){
+  const tu=T(id);if(!tu)return null;const al=ativos().filter(a=>a.turmaId===id).sort(byName);
+  if(t==='lista')return [`Lista - ${tu.nome}`,`${head()}<h1>LISTA DE ALUNOS · ${esc(tu.nome).toUpperCase()}</h1><p style="text-align:center;margin-top:-10px">${esc([tu.segmento,tu.turno,tu.professora&&'Professora: '+tu.professora].filter(Boolean).join(' · '))}</p><table><thead><tr><th>Nº</th><th>Aluno</th><th>Nascimento</th><th>Responsável</th><th>Telefone</th><th>Saúde</th><th style="width:22%">Assinatura</th></tr></thead><tbody>${al.map((a,i)=>`<tr><td>${i+1}</td><td>${esc(a.nome)}</td><td>${fd(a.nascimento)}</td><td>${esc(a.r1nome||'')}</td><td>${esc(a.r1tel||'')}</td><td>${esc(a.alergias||'')}</td><td></td></tr>`).join('')}</tbody></table><p style="font-size:12px">Total: ${al.length} aluno(s). Emitido em ${fd(today())}.</p>`];
+  if(t==='passeio')return [`Autorização - ${tu.nome}`,al.map(a=>`<div style="page-break-after:always;padding-bottom:20px">${head()}<h1>AUTORIZAÇÃO PARA PASSEIO</h1><p>Eu, ______________________________________, responsável pelo(a) aluno(a) <b>${esc(a.nome)}</b>, da turma ${esc(tu.nome)}, autorizo sua participação no passeio a ______________________________, no dia ____/____/______, com saída às ____h____ e retorno previsto às ____h____, acompanhado(a) pela equipe do ${esc(e.fantasia||e.nome)}.</p><p>Observações (alergias, medicação, cuidados): ${esc(a.alergias||'')} ____________________________________________</p>${local()}${sig('','Assinatura do responsável')}</div>`).join('')||'<p>Nenhum aluno ativo nesta turma.</p>'];
+  const[y,m]=ui.fmes.split('-').map(Number);const dias=new Date(y,m,0).getDate();const ds=[];for(let d=1;d<=dias;d++){const w=new Date(y,m-1,d).getDay();if(w&&w<6)ds.push(d)}
+  const fs={};ds.forEach(d=>fs[d]=regDia(ui.fmes+'-'+pad(d),id));
+  return [`Frequência - ${tu.nome}`,`${head()}<h1>DIÁRIO DE FREQUÊNCIA · ${esc(tu.nome).toUpperCase()} · ${esc(fmes(ui.fmes)).toUpperCase()}</h1><table style="font-size:10px"><thead><tr><th>Aluno</th>${ds.map(d=>`<th style="padding:3px;text-align:center">${d}</th>`).join('')}<th>F</th><th>%</th></tr></thead><tbody>${al.map(a=>{const q=freqAluno(a.id,ui.fmes);return `<tr><td style="white-space:nowrap">${esc(a.nome)}</td>${ds.map(d=>`<td style="padding:3px;text-align:center">${esc((fs[d]||{})[a.id]||'')}</td>`).join('')}<td>${q.f}</td><td>${q.tot?Math.round(q.p/q.tot*100):''}</td></tr>`}).join('')}</tbody></table><p style="font-size:12px">P = presente · F = falta · J = justificada. Professora: ${esc(tu.professora||'')}</p>`];
+ }
+ if(t==='recibo'){const m=S.mens.find(x=>x.id===id);const a=m&&A(m.alunoId);if(!m)return null;
+  return [`Recibo - ${a?.nome||''}`,`${head()}<h1>RECIBO Nº ${esc(m.id.slice(-6).toUpperCase())}</h1><p style="font-size:20px;text-align:right"><b>${brl(m.valorPago??m.valor)}</b></p><p>Recebemos de <b>${esc(a?.r1nome||'')}</b>${a?.r1cpf?`, CPF ${esc(a.r1cpf)}`:''}, a importância de <b>${brl(m.valorPago??m.valor)}</b>, referente a ${esc((m.descricao||'mensalidade').toLowerCase())} de ${esc(fmes(m.competencia))} do(a) aluno(a) <b>${esc(a?.nome||'')}</b>, paga em ${fd(m.dataPagamento)} via ${esc(m.forma||'')}.</p><p>Para clareza, firmamos o presente recibo, dando plena quitação do valor acima.</p>${local()}${sig(e.secretaria||e.diretora,e.nome)}`]}
+ if(t==='inad'){const at=S.mens.filter(m=>stMens(m)==='atrasado').sort((x,y)=>byName(A(x.alunoId)||{},A(y.alunoId)||{}));
+  return ['Inadimplência',`${head()}<h1>RELATÓRIO DE INADIMPLÊNCIA</h1><p style="text-align:center;margin-top:-10px">Posição em ${fd(today())}</p><table><thead><tr><th>Aluno</th><th>Responsável</th><th>Telefone</th><th>Competência</th><th>Vencimento</th><th>Valor</th></tr></thead><tbody>${at.map(m=>{const a=A(m.alunoId)||{};return `<tr><td>${esc(a.nome||'')}</td><td>${esc(a.r1nome||'')}</td><td>${esc(a.r1tel||'')}</td><td>${esc(fd(m.competencia))}</td><td>${fd(m.vencimento)}</td><td>${brl(m.valor)}</td></tr>`}).join('')}</tbody></table><p><b>Total: ${brl(at.reduce((s,m)=>s+num(m.valor),0))}</b></p>`]}
+ if(t==='resumo'){const ym=id;const mp=S.mens.filter(m=>m.status==='pago'&&(m.dataPagamento||'').startsWith(ym));const la=S.lanc.filter(x=>x.data.startsWith(ym)).sort((a,b)=>a.data.localeCompare(b.data));const tm=mp.reduce((s,m)=>s+num(m.valorPago??m.valor),0);const te=tm+la.filter(x=>x.tipo!=='saida').reduce((s,x)=>s+num(x.valor),0),ts=la.filter(x=>x.tipo==='saida').reduce((s,x)=>s+num(x.valor),0);
+  return ['Resumo financeiro',`${head()}<h1>RESUMO FINANCEIRO · ${esc(fmes(ym)).toUpperCase()}</h1><table><tr><th>Mensalidades recebidas (${mp.length})</th><td>${brl(tm)}</td></tr><tr><th>Total de entradas</th><td>${brl(te)}</td></tr><tr><th>Total de saídas</th><td>${brl(ts)}</td></tr><tr><th>Saldo</th><td><b>${brl(te-ts)}</b></td></tr></table><h3 style="margin:16px 0 6px">Lançamentos</h3><table><thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Valor</th></tr></thead><tbody>${la.map(x=>`<tr><td>${fd(x.data)}</td><td>${esc(x.descricao)}</td><td>${esc(x.categoria||'')}</td><td>${x.tipo==='saida'?'− ':''}${brl(x.valor)}</td></tr>`).join('')}</tbody></table>`]}
+ return null;
+}
+let lastDoc=null;
+function showDoc(t,id){
+ const r=docHTML(t,id);if(!r){toast('Selecione um aluno ou turma');return}
+ lastDoc=r;
+ const extra=['decfreq','freqmes'].includes(t)?`<div class="row" style="margin-bottom:12px"><label style="flex:1">Mês de referência<input type="month" id="docmes" value="${esc(ui.fmes)}"></label></div>`:'';
+ openM(r[0],extra+`<div style="overflow-x:auto"><div class="paper" id="paper">${r[1]}</div></div>`,`<button class="btn" data-act="close">Fechar</button><button class="btn" data-act="baixarDoc">Baixar</button><button class="btn p" data-act="imprimir">Imprimir</button>`);
+ const dm=$('#docmes');if(dm)dm.onchange=async()=>{ui.fmes=dm.value;await garantePeriodo(dm.value);showDoc(t,id)};
+}
+async function salvarArquivo(nome,conteudo,tipo){
+ if(window.AndroidBridge){try{return window.AndroidBridge.saveFile(nome,conteudo,tipo)}catch(e){}}
+ try{const c=window.claude&&await Promise.race([window.claude.use('downloads'),new Promise(r=>setTimeout(()=>r(null),1500))]);if(c){await c.save({filename:nome,data:conteudo});return true}}catch(e){if(framed){toast('Download cancelado');return false}}
+ try{const b=new Blob([conteudo],{type:tipo});const u=URL.createObjectURL(b);const l=document.createElement('a');l.href=u;l.download=nome;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return true}catch(e){toast('Não foi possível baixar aqui');return false}
+}
+const docFile=(titulo,body)=>`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>${esc(titulo)}</title><style>body{margin:0;background:#eee}${[...document.styleSheets].flatMap(s=>{try{return[...s.cssRules].map(r=>r.cssText).filter(t=>t.startsWith('.paper'))}catch(e){return[]}}).join('\n')}@media print{body{background:#fff}.paper{box-shadow:none!important;padding:0!important}}</style></head><body><div class="paper">${body}</div><script>setTimeout(()=>print(),400)<\/script></body></html>`;
+
+/* ---------- exemplo ---------- */
+async function carregaExemplo(){
+ const ex={exemplo:true};const ym=curMonth();
+ const tn=[['Berçário','Berçário','Integral',8,'Profa. Lúcia'],['Maternal I','Maternal I','Manhã',12,'Profa. Renata'],['Maternal II','Maternal II','Tarde',14,'Profa. Carla'],['Jardim I','Jardim I','Manhã',16,'Profa. Simone'],['Jardim II','Jardim II','Tarde',16,'Profa. Patrícia']];
+ const ts=[];for(const[n,s,tu,c,p]of tn)ts.push(await put('turmas',{...ex,nome:n+' (exemplo)',segmento:s,turno:tu,capacidade:c,professora:p}));
+ const nomes=['Alice Souza','Bernardo Lima','Cecília Rocha','Davi Martins','Elisa Costa','Felipe Araújo','Giovana Alves','Heitor Ribeiro','Isabela Gomes','Joaquim Pereira','Laura Fernandes','Miguel Barbosa','Helena Cardoso','Theo Mendes','Valentina Dias','Arthur Nunes'];
+ const pais=['Mariana','Juliana','Fernanda','Patrícia','Camila','Aline','Bruna','Tatiane'];
+ const y=new Date().getFullYear();let i=0;
+ for(const n of nomes){const t=ts[i%5];const age=[1,2,3,4,5][i%5];const nasc=`${y-age}-${pad((i*5)%12+1)}-${pad((i*7)%27+1)}`;
+  const a=await put('alunos',{...ex,nome:n,nascimento:nasc,turmaId:t.id,status:'Ativo',dataMatricula:`${y}-01-${pad(10+i%15)}`,matricula:y+String(i+1).padStart(3,'0'),r1nome:pais[i%8]+' '+n.split(' ')[1],r1par:'Mãe',r1tel:'(11) 9'+String(80000000+i*1371).slice(0,4)+'-'+String(1000+i*37).slice(0,4),alergias:i%6===2?'Lactose':'',mensalidade:[1150,980,980,890,890][i%5],periodo:t.turno});
+  if(i<12)await put('mens',{...ex,alunoId:a.id,competencia:ym,valor:valorAluno(a),vencimento:ym+'-10',status:i%3===0?'aberto':'pago',dataPagamento:i%3===0?'':today(),valorPago:valorAluno(a),forma:'PIX',descricao:'Mensalidade'});
+  i++}
+ await put('lanc',{...ex,tipo:'saida',data:today(),descricao:'Aluguel do prédio (exemplo)',categoria:'Aluguel',valor:4200});
+ await put('lanc',{...ex,tipo:'saida',data:today(),descricao:'Hortifruti da semana (exemplo)',categoria:'Alimentação',valor:620});
+ await put('agenda',{...ex,titulo:'Reunião de pais (exemplo)',data:iso(new Date(Date.now()+6*864e5)),tipo:'Reunião de pais',hora:'18:30'});
+ await put('com',{...ex,titulo:'Festa de encerramento (exemplo)',data:today(),texto:'Queridas famílias, nossa festa de encerramento será no pátio da escola. Contamos com a presença de todos!'});
+ await put('func',{...ex,nome:'Renata Oliveira (exemplo)',cargo:'Professora',situacao:'Ativo',salario:2800,admissao:`${y-2}-02-01`});
+ toast('Dados de exemplo carregados');
+}
+async function limpaExemplo(){for(const k of Object.keys(COLS))for(const x of S[k].filter(x=>x.exemplo))await del(k,x.id);toast('Dados de exemplo apagados')}
+
+/* ---------- eventos ---------- */
+document.addEventListener('click',async ev=>{
+ const el=ev.target.closest('[data-act]');if(!el)return;
+ const act=el.dataset.act,id=el.dataset.id;
+ if(el.tagName!=='A'||act==='mais')ev.preventDefault();
+ const H={
+  close:closeM,
+  mais:()=>{ev.preventDefault();openM('Mais opções',`<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">${VIEWS.filter(([k])=>!BNAV.some(b=>b[0]===k)).map(([k,l])=>`<a class="btn" style="min-height:64px;justify-content:flex-start" href="#${k}" data-act="close">${ico(k).replace('<svg','<svg style="width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2"')}${l}</a>`).join('')}</div>`)},
+  novoAluno:()=>formAluno(),editAluno:()=>{closeM();formAluno(A(id))},verAluno:()=>verAluno(id),
+  delAluno:()=>ask(`Excluir o cadastro de ${A(id)?.nome}? As mensalidades e a frequência dele continuarão no histórico.`,'Excluir',async()=>{await del('alunos',id);toast('Aluno excluído')}),
+  novaTurma:()=>formTurma(),editTurma:()=>formTurma(T(id)),
+  delTurma:()=>ask(`Excluir a turma ${T(id)?.nome}? Os alunos ficarão sem turma.`,'Excluir',async()=>{await del('turmas',id);toast('Turma excluída')}),
+  chamadaTurma:()=>{ui.fturma=id;ui.ftabF='dia';location.hash='frequencia'},
+  ftab:()=>{ui.ftabF=el.dataset.v;render()},
+  marca:()=>marca(id,el.dataset.v),
+  todosP:()=>{const reg=regDia(ui.fdate,ui.fturma);const m={};ativos().filter(a=>a.turmaId===ui.fturma&&!reg[a.id]).forEach(a=>m[a.id]='P');if(!Object.keys(m).length){toast('Todos já têm registro');return}gravaFreq(ui.fdate,ui.fturma,m);toast('Presença marcada para todos sem registro')},
+  ftabfin:()=>{ui.ftab=el.dataset.v;render()},
+  gerarMens,novaMens:()=>formMens(),editMens:()=>formMens(S.mens.find(m=>m.id===id)),pagar:()=>pagar(id),
+  delMens:()=>ask('Excluir esta cobrança?','Excluir',async()=>{await del('mens',id);toast('Cobrança excluída')}),
+  estornar:async()=>{const m=S.mens.find(x=>x.id===id);await put('mens',{...m,status:'aberto',dataPagamento:'',forma:'',valorPago:null});closeM();toast('Pagamento desfeito')},
+  novoLanc:()=>formLanc(),editLanc:()=>formLanc(S.lanc.find(x=>x.id===id)),
+  delLanc:()=>ask('Excluir este lançamento?','Excluir',async()=>{await del('lanc',id)}),
+  doc:()=>showDoc(el.dataset.t,id),
+  gerarDoc:()=>{const s=$('#d_'+el.dataset.t);showDoc(el.dataset.t,s?s.value:(el.dataset.t==='resumo'?ui.fcomp:'x'))},
+  imprimir:()=>{if(window.AndroidBridge){window.AndroidBridge.print(docFile(lastDoc[0],$('#paper').innerHTML).replace(/<script>[\s\S]*?<\/script>/,''),lastDoc[0]);return}if(framed){toast('Para imprimir, use “Baixar” e abra o arquivo, ou use o app instalado');return}$('#printArea').innerHTML=`<div class="paper">${$('#paper').innerHTML}</div>`;window.print()},
+  baixarDoc:async()=>{if(!lastDoc)return;const n=lastDoc[0].normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w\- ]+/g,'').trim()+'.html';if(await salvarArquivo(n,docFile(lastDoc[0],$('#paper').innerHTML),'text/html'))toast('Arquivo pronto. Abra para imprimir ou salvar em PDF')},
+  ctab:()=>{ui.ctab=el.dataset.v;render()},
+  novoCom:()=>formCom(),editCom:()=>formCom(S.com.find(c=>c.id===id)),delCom:()=>ask('Excluir este comunicado?','Excluir',()=>del('com',id)),
+  copiaCom:async()=>{const c=S.com.find(x=>x.id===id);try{await navigator.clipboard.writeText(`${c.titulo}\n\n${c.texto}`);toast('Texto copiado')}catch(e){toast('Não foi possível copiar')}},
+  contatos:()=>{const al=ativos().filter(a=>!id||a.turmaId===id).sort(byName);openM('Telefones das famílias',`<p class="muted">${esc(id?turmaNome(id):'Todas as turmas')} · ${al.length} aluno(s). Toque em WhatsApp para abrir a conversa com cada família.</p><div class="list">${al.map(a=>`<div><div class="sp"><b>${esc(a.r1nome||'—')}</b><div class="small muted">${esc(a.nome)} · ${esc(a.r1tel||'sem telefone')}</div></div>${a.r1tel?`<a class="btn sm" target="_blank" rel="noopener" href="${esc(wa(a.r1tel,''))}">WhatsApp</a>`:''}</div>`).join('')}</div>`)},
+  novoEv:()=>formEv(),editEv:()=>formEv(S.agenda.find(e=>e.id===id)),delEv:()=>ask('Excluir este evento?','Excluir',()=>del('agenda',id)),
+  novoFunc:()=>formFunc(),editFunc:()=>formFunc(S.func.find(f=>f.id===id)),delFunc:()=>ask('Excluir este cadastro?','Excluir',()=>del('func',id)),
+  backup:async()=>{const d=await dadosCompletos();if(await salvarArquivo(`backup-grilinho-${today()}.json`,JSON.stringify({app:'grilinho-secretaria',versao:2,data:new Date().toISOString(),...d},null,1),'application/json'))toast('Backup gerado')},
+  copyBackup:async()=>{const d=await dadosCompletos();try{await navigator.clipboard.writeText(JSON.stringify({app:'grilinho-secretaria',versao:2,...d}));toast('Backup copiado. Cole num e-mail ou documento')}catch(e){toast('Não foi possível copiar')}},
+  sair:sair,
+  esqueci:async()=>{const em=($('#flog [name=email]')?.value||'').trim();if(!em){toast('Digite seu e-mail no campo acima');return}try{await firebase.auth().sendPasswordResetEmail(em);toast('Se o e-mail tiver conta, enviamos um link para criar nova senha')}catch(e){toast(erroFb(e))}},
+  salvaFb:()=>{const c=lerConfig($('#fbtxt').value);if(!c){toast('Não encontrei apiKey, projectId e appId no texto colado');return}try{localStorage.setItem(FBK,JSON.stringify(c))}catch(e){toast('Não foi possível salvar');return}location.reload()},
+  tiraFb:()=>ask('Desconectar este aparelho da nuvem? Os dados continuam na nuvem; este aparelho volta a usar os dados locais.','Desconectar',async()=>{try{localStorage.removeItem(FBK)}catch(e){}await sair()}),
+  enviaLocal:()=>{let j=null;try{j=JSON.parse(localStorage.getItem(LK)||'null')}catch(e){}const n=j?Object.keys(COLS).reduce((t,k)=>t+(j[k]||[]).length,0):0;if(!n){toast('Não há dados locais neste aparelho');return}
+   ask(`Enviar ${n} registro(s) deste aparelho para a nuvem? Registros com o mesmo código serão substituídos.`,'Enviar',()=>{for(const k of Object.keys(COLS))for(const x of (j[k]||[]))if(!(k==='freq'&&x.data))put(k,{...x});if(j.escola&&j.escola.cnpj)putEscola(j.escola);toast('Dados enviados. A sincronização continua em segundo plano')},false)},
+  novoAcesso:()=>formAcesso(),
+  papel:()=>{const a=acessos.find(x=>x.id===id);if(id===fbUser.email){toast('Você não pode mudar o próprio papel');return}bg(db.doc('acessos/'+id).update({papel:a.papel==='admin'?'equipe':'admin'}));},
+  tiraAcesso:()=>ask(`Remover o acesso de ${id}? A pessoa não conseguirá mais ver nem alterar os dados.`,'Remover',()=>bg(db.doc('acessos/'+id).delete())),
+  resetSenha:async()=>{try{await firebase.auth().sendPasswordResetEmail(id);toast('Link para criar nova senha enviado para '+id)}catch(e){toast(erroFb(e))}},
+  exemplo:()=>ask('Carregar turmas, alunos e lançamentos fictícios para testar o sistema?','Carregar',carregaExemplo,false),
+  limpaEx:()=>ask('Apagar todos os registros marcados como exemplo?','Apagar',limpaExemplo),
+  apagaTudo:()=>{openM('Apagar todos os dados',`<p>Isso apaga <b>todos</b> os alunos, turmas, mensalidades, frequências e demais registros${mode!=='local'?' para toda a equipe':' deste aparelho'}. Não dá para desfazer. Baixe um backup antes.</p><label>Digite APAGAR para confirmar<input id="cf"></label>`,`<button class="btn" data-act="close">Cancelar</button><button class="btn d" id="okb">Apagar tudo</button>`);$('#okb').onclick=async()=>{if($('#cf').value.trim().toUpperCase()!=='APAGAR'){toast('Digite APAGAR');return}closeM();for(const k of Object.keys(COLS))for(const x of [...S[k]])await del(k,x.id);toast('Todos os dados foram apagados')}}
+ };
+ if(H[act])H[act]();
+});
+document.addEventListener('input',e=>{if(e.target.id==='q'){ui.q=e.target.value;const p=e.target.selectionStart;render();const q=$('#q');q.focus();q.setSelectionRange(p,p)}});
+document.addEventListener('change',async e=>{
+ const t=e.target;
+ const m={ft:'ft',fs:'fs',fturma:'fturma',fdate:'fdate',fmes:'fmes',fcomp:'fcomp',fst:'fst'};
+ if(m[t.id]){ui[m[t.id]]=t.value;render();if(['fcomp','fmes','fdate'].includes(t.id))garantePeriodo(t.value.slice(0,7));return}
+ if(t.id==='restore'&&t.files[0]){const txt=await t.files[0].text();t.value='';let j;try{j=JSON.parse(txt)}catch(er){toast('Arquivo inválido');return}if(j.app!=='grilinho-secretaria'){toast('Este arquivo não é um backup do app');return}
+  ask(`Restaurar o backup? Registros com o mesmo código serão substituídos; ${j.alunos?.length||0} aluno(s) no arquivo.`,'Restaurar',async()=>{if(j.escola)await putEscola(j.escola);for(const k of Object.keys(COLS))for(const x of (j[k]||[]))await put(k,x);toast('Backup restaurado')},false)}
+});
+document.addEventListener('submit',e=>{if(e.target.id==='fesc'){e.preventDefault();const d=fdata(e.target);putEscola({...S.escola,...d,valorPadrao:num(d.valorPadrao),vencimento:num(d.vencimento)||10});toast('Dados da escola salvos')}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#ov').classList.contains('show'))closeM()});
+$('#ov').addEventListener('click',e=>{if(e.target.id==='ov')closeM()});
+
+/* ---------- nuvem: seção de configurações ---------- */
+let acessos=[];
+function secNuvem(){
+ if(mode==='db')return `<div class="card sec"><h2 style="font-size:22px">Sincronização</h2><p class="muted">Esta versão, aberta pelo Claude, guarda os dados na nuvem do Claude, separados do app instalado e do site. A sincronização entre computador, Android e iPhone funciona no app instalado e no site da escola.</p></div>`;
+ if(mode==='local')return `<div class="card sec"><h2 style="font-size:22px">Sincronizar com a nuvem (Firebase)</h2><p class="muted">Para usar os mesmos dados no computador, no Android e no iPhone, cole aqui a configuração do projeto Firebase da escola (Configurações do projeto → Seus apps → Web → <b>firebaseConfig</b>). Depois, entre com e-mail e senha.</p><label>Configuração do Firebase<textarea id="fbtxt" placeholder="const firebaseConfig = { apiKey: &quot;…&quot;, authDomain: &quot;…&quot;, projectId: &quot;…&quot;, … };"></textarea></label><div class="row" style="margin-top:10px"><span class="sp"></span><button class="btn p" data-act="salvaFb">Conectar à nuvem</button></div></div>`;
+ const adm=meuAcesso?.papel==='admin';
+ let local=0;try{const j=JSON.parse(localStorage.getItem(LK)||'null');if(j)local=Object.keys(COLS).reduce((t,k)=>t+(j[k]||[]).length,0)}catch(e){}
+ return `<div class="card sec"><h2 style="font-size:22px">Sincronização na nuvem</h2><p class="muted">Conectado como <b>${esc(fbUser?.email)}</b> (${adm?'administradora':'equipe'}). Os dados ficam iguais em todos os aparelhos e continuam funcionando sem internet; as alterações sobem quando a conexão voltar.</p>
+ <div class="row">${local?`<button class="btn y" data-act="enviaLocal">Enviar ${local} registro(s) deste aparelho para a nuvem</button>`:''}<span class="sp"></span>${localStorage.getItem(FBK)?'<button class="btn" data-act="tiraFb">Desconectar este aparelho</button>':''}<button class="btn" data-act="sair">Sair</button></div></div>
+ <div class="card sec"><div class="row"><h2 style="font-size:22px" class="sp">Pessoas com acesso</h2>${adm?'<button class="btn p" data-act="novoAcesso">+ Dar acesso</button>':''}</div>
+ <div class="list">${[...acessos].sort(byName).map(x=>`<div><div class="av">${esc(ini(x.nome||x.id))}</div><div class="sp"><b>${esc(x.nome||x.id)}</b><div class="small muted">${esc(x.id)} · ${x.papel==='admin'?'administradora':'equipe'}</div></div>${adm&&x.id!==fbUser?.email?`<button class="btn sm" data-act="papel" data-id="${esc(x.id)}">${x.papel==='admin'?'Tornar equipe':'Tornar admin'}</button><button class="btn sm" data-act="resetSenha" data-id="${esc(x.id)}">Nova senha</button><button class="btn sm d" data-act="tiraAcesso" data-id="${esc(x.id)}">Remover</button>`:''}</div>`).join('')||'<p class="muted">Carregando…</p>'}</div>
+ ${adm?'<p class="small muted">Ao dar acesso, a pessoa recebe um e-mail para criar a própria senha. Administradoras podem dar e remover acessos.</p>':''}</div>`;
+}
+function formAcesso(){
+ openM('Dar acesso a uma pessoa',`<form id="fac" class="form">${F('nome','Nome *','','text','required')}${F('email','E-mail *','','email','required')}${SEL('papel','Papel','equipe',[['equipe','Equipe (usa o sistema)'],['admin','Administradora (também gerencia acessos)']])}</form><p class="small muted">A pessoa receberá um e-mail com um link para criar a senha. Peça para ela olhar também a caixa de spam.</p>`,`<button class="btn" data-act="close">Cancelar</button><button class="btn p" form="fac">Dar acesso</button>`);
+ $('#fac').onsubmit=async e=>{e.preventDefault();const d=fdata(e.target);const email=d.email.trim().toLowerCase();const btn=$('#mf .btn.p');btn.disabled=true;btn.textContent='Criando…';
+  try{
+   const sec=firebase.apps.find(x=>x.name==='sec')||firebase.initializeApp(fbCfg,'sec');
+   const sa=sec.auth();await sa.setPersistence(firebase.auth.Auth.Persistence.NONE);
+   let jaTinha=false;
+   try{await sa.createUserWithEmailAndPassword(email,uid()+uid()+'Aa1!')}catch(er){if(er.code==='auth/email-already-in-use')jaTinha=true;else throw er}
+   await sa.signOut().catch(()=>{});
+   await db.doc('acessos/'+email).set({nome:d.nome.trim(),papel:d.papel,email,criadoPor:fbUser.email,criadoEm:new Date().toISOString()});
+   await firebase.auth().sendPasswordResetEmail(email);
+   closeM();toast(jaTinha?'Acesso liberado. Este e-mail já tinha conta: enviamos um link para criar nova senha':'Acesso liberado. Enviamos um e-mail para a pessoa criar a senha');
+  }catch(er){btn.disabled=false;btn.textContent='Dar acesso';toast(erroFb(er))}};
+}
+const lerConfig=t=>{const c={};String(t||'').replace(/["']?(\w+)["']?\s*:\s*["']([^"']+)["']/g,(m,k,v)=>{c[k]=v});return c.apiKey&&c.projectId&&c.appId?c:null};
+const erroFb=e=>({'auth/invalid-credential':'E-mail ou senha incorretos','auth/wrong-password':'E-mail ou senha incorretos','auth/user-not-found':'E-mail ou senha incorretos','auth/invalid-email':'E-mail inválido','auth/too-many-requests':'Muitas tentativas. Espere alguns minutos','auth/network-request-failed':'Sem conexão com a internet','auth/weak-password':'A senha precisa ter pelo menos 6 caracteres','auth/email-already-in-use':'Este e-mail já tem conta. Use “Entrar”','permission-denied':'Sem permissão para esta ação','auth/operation-not-allowed':'O login por e-mail e senha não está ativado no Firebase'})[e?.code]||('Erro: '+(e?.message||e));
+async function sair(){
+ if(mode!=='fb'){location.reload();return}
+ try{await firebase.auth().signOut();await db.terminate();await db.clearPersistence()}catch(e){}
+ location.hash='';location.reload();
+}
+/* dados completos (para backup), mesmo os que não estão carregados */
+async function dadosCompletos(){
+ if(mode!=='fb')return S;
+ toast('Preparando backup completo…');
+ const out={escola:S.escola};
+ for(const k of Object.keys(COLS)){const s=await db.collection(COLS[k]).get();out[k]=s.docs.map(d=>({...d.data(),id:d.id}))}
+ return out;
+}
+/* na nuvem, carrega só os últimos meses; meses antigos são buscados quando escolhidos */
+const desde=n=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-n);return iso(d)};
+const periodos=new Set();
+async function garantePeriodo(ym){
+ if(mode!=='fb'||!ym||ym>=desde(3).slice(0,7)||periodos.has(ym))return;
+ periodos.add(ym);
+ const pega=async(k,q)=>{try{const s=await q.get();(qres[k]=qres[k]||{})['p'+ym]=s.docs.map(d=>({...d.data(),id:d.id}));mergeK(k)}catch(e){periodos.delete(ym)}};
+ await Promise.all([pega('mens',db.collection('mensalidades').where('competencia','==',ym)),pega('lanc',db.collection('lancamentos').where('data','>=',ym+'-01').where('data','<=',ym+'-31')),pega('freq',db.collection('frequencia').where('ym','==',ym))]);
+ render();
+}
+
+/* ---------- inicialização ---------- */
+function ouvir(k,nome,q,pronto){
+ let primeiro=true;
+ q.onSnapshot(s=>{(qres[k]=qres[k]||{})[nome]=s.docs.map(d=>({...d.data(),id:d.id}));mergeK(k);if(primeiro){primeiro=false;pronto()}else render()},
+  e=>{if(primeiro){primeiro=false;pronto()}if(e&&e.code==='permission-denied')toast('Sem permissão para ver alguns dados')});
+}
+function assinar(consultas,escolaRef){
+ let pend=consultas.length+1;
+ const tm=setTimeout(()=>{if(!ready){ready=true;render();toast('Conexão lenta: alguns dados podem demorar')}},10000);
+ const pronto=()=>{if(--pend<=0&&!ready){ready=true;clearTimeout(tm)}render()};
+ consultas.forEach(([k,nome,q])=>ouvir(k,nome,q,pronto));
+ let p1=true;escolaRef.onSnapshot(s=>{if(s.exists)S.escola={...ESC0,...s.data()};if(p1){p1=false;pronto()}else render()},()=>{if(p1){p1=false;pronto()}});
+}
+async function initDb(){
+ const c=await Promise.race([window.claude.use('db'),new Promise(r=>setTimeout(()=>r(null),8000))]).catch(()=>null);
+ if(!c)return false;
+ db=c;mode='db';
+ assinar(Object.keys(COLS).map(k=>[k,'all',db.collection(COLS[k])]),db.doc('config/escola'));
+ return true;
+}
+const loadJs=src=>new Promise((ok,no)=>{const el=document.createElement('script');el.src=src;el.onload=ok;el.onerror=no;document.head.appendChild(el)});
+let criandoAdmin=false,assinado=false;
+async function initFb(cfg){
+ await loadJs('vendor/firebase-app-compat.js');await loadJs('vendor/firebase-auth-compat.js');await loadJs('vendor/firebase-firestore-compat.js');
+ fbCfg=cfg;firebase.initializeApp(cfg);db=firebase.firestore();
+ try{await db.enablePersistence({synchronizeTabs:true})}catch(e){}
+ firebase.auth().languageCode='pt';
+ mode='fb';render();
+ firebase.auth().onAuthStateChanged(u=>{fbUser=u?{...u,email:(u.email||'').toLowerCase()}:null;if(!u){telaLogin();return}if(!criandoAdmin)verificaAcesso()});
+ return true;
+}
+async function verificaAcesso(){
+ let snap=null;
+ try{snap=await db.doc('acessos/'+fbUser.email).get()}catch(e){if(e&&e.code!=='permission-denied'){telaLogin('Sem conexão para verificar seu acesso. Confira a internet e abra o app de novo.',true);return}}
+ if(!snap||!snap.exists){telaLogin('Este e-mail ainda não tem acesso ao sistema. Peça à administradora para liberar.',true);return}
+ meuAcesso=snap.data();
+ $('#login').style.display='none';
+ if(assinado)return;assinado=true;
+ const m3=desde(3).slice(0,7);
+ assinar([
+  ['alunos','all',db.collection('alunos')],['turmas','all',db.collection('turmas')],['func','all',db.collection('funcionarios')],
+  ['mens','rec',db.collection('mensalidades').where('competencia','>=',m3)],['mens','aberto',db.collection('mensalidades').where('status','==','aberto')],
+  ['lanc','rec',db.collection('lancamentos').where('data','>=',desde(3))],
+  ['com','rec',db.collection('comunicados').orderBy('data','desc').limit(60)],
+  ['agenda','rec',db.collection('agenda').where('data','>=',desde(6))],
+  ['freq','rec',db.collection('frequencia').where('ym','>=',m3)]
+ ],db.doc('config/escola'));
+ db.collection('acessos').onSnapshot(s=>{acessos=s.docs.map(d=>({...d.data(),id:d.id}));const eu=acessos.find(x=>x.id===fbUser.email);if(!eu){telaLogin('Seu acesso foi removido.',true);return}meuAcesso=eu;if(cur==='config')render()},()=>{});
+}
+async function telaLogin(msg='',logado=false){
+ const L=$('#login');L.style.display='flex';
+ let semAdmin=false;
+ if(!logado){try{const s=await db.doc('config/setup').get();semAdmin=!s.exists}catch(e){}}
+ $('#lbox').innerHTML=logado?`<p class="lmsg">${esc(msg)}</p><p class="muted">Conectado como ${esc(fbUser?.email||'')}</p><button class="btn p" data-act="sair" style="width:100%">Sair e entrar com outro e-mail</button>`:
+ `${msg?`<p class="lmsg">${esc(msg)}</p>`:''}<form id="flog" class="grid" style="gap:12px">${F('email','E-mail','','email','required autocomplete="username"')}${F('senha','Senha','','password','required autocomplete="current-password"')}<button class="btn p" style="width:100%">Entrar</button></form>
+ <button class="btn" style="width:100%;margin-top:10px;border:0;background:transparent;color:var(--g)" data-act="esqueci">Esqueci minha senha</button>
+ ${semAdmin?`<div class="card" style="margin-top:14px;background:var(--yl);border-color:var(--y)"><b>Primeira configuração</b><p class="small" style="margin:4px 0 10px">Ainda não há administradora. Crie a conta de quem vai administrar o sistema.</p><form id="fadm" class="grid" style="gap:10px">${F('nome','Seu nome','','text','required')}${F('email','E-mail','','email','required autocomplete="username"')}${F('senha','Senha (mínimo 6 caracteres)','','password','required minlength="6" autocomplete="new-password"')}${F('senha2','Repita a senha','','password','required autocomplete="new-password"')}<button class="btn y" style="width:100%">Criar conta de administradora</button></form></div>`:''}
+ ${!localStorage.getItem(FBK)?'':'<button class="btn sm" style="margin-top:14px" data-act="tiraFb">Usar sem nuvem neste aparelho</button>'}`;
+ const fl=$('#flog');if(fl)fl.onsubmit=async e=>{e.preventDefault();const d=fdata(fl);const b=fl.querySelector('button');b.disabled=true;b.textContent='Entrando…';try{await firebase.auth().signInWithEmailAndPassword(d.email.trim(),d.senha)}catch(er){b.disabled=false;b.textContent='Entrar';toast(erroFb(er))}};
+ const fa=$('#fadm');if(fa)fa.onsubmit=async e=>{e.preventDefault();const d=fdata(fa);if(d.senha!==d.senha2){toast('As senhas não conferem');return}const email=d.email.trim().toLowerCase();const b=fa.querySelector('button');b.disabled=true;b.textContent='Criando…';
+  criandoAdmin=true;let cred=null;
+  try{cred=await firebase.auth().createUserWithEmailAndPassword(email,d.senha);fbUser={email};
+   const bt=db.batch();bt.set(db.doc('acessos/'+email),{nome:d.nome.trim(),papel:'admin',email,criadoEm:new Date().toISOString()});bt.set(db.doc('config/setup'),{feito:true,em:new Date().toISOString()});await bt.commit();
+   criandoAdmin=false;toast('Conta de administradora criada');verificaAcesso();
+  }catch(er){criandoAdmin=false;if(cred&&er.code==='permission-denied'){try{await cred.user.delete()}catch(x){}toast('Já existe uma administradora. Peça acesso a ela.');telaLogin()}else{b.disabled=false;b.textContent='Criar conta de administradora';toast(erroFb(er))}}};
+}
+(async()=>{
+ render();
+ let ok=false;
+ if(window.claude&&window.claude.use){try{ok=await initDb()}catch(e){ok=false}}
+ if(!ok&&!framed){
+  try{await loadJs('firebase-config.js')}catch(e){}
+  let cfg=window.FIREBASE_CONFIG&&window.FIREBASE_CONFIG.apiKey?window.FIREBASE_CONFIG:null;
+  try{const j=JSON.parse(localStorage.getItem(FBK)||'null');if(j&&j.apiKey)cfg=j}catch(e){}
+  if(cfg){try{ok=await initFb(cfg)}catch(e){toast('Não foi possível carregar a sincronização. Usando dados deste aparelho.');mode='local';db=null}}
+ }
+ if(!ok){mode='local';loadLocal();ready=true;render()}
+ if(!framed&&'serviceWorker'in navigator&&location.protocol==='https:'&&location.hostname!=='localhost'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+})();
+go();
+}
+</script>
+</body>
+</html>

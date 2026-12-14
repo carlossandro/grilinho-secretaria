@@ -1,0 +1,20 @@
+{
+  "name": "grilinho-secretaria",
+  "version": "1.0.0",
+  "private": true,
+  "description": "App da Secretaria e Administração do Jardim Escola Clubinho Grilinho Falante",
+  "scripts": {
+    "sync": "npx cap sync android",
+    "icons": "npx @capacitor/assets generate --android",
+    "apk": "npx cap sync android && cd android && ./gradlew assembleDebug",
+    "serve": "npx http-server www -p 8080"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/core": "^7.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^7.0.0"
+  }
+}
