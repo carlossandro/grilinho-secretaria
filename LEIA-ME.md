@@ -66,8 +66,8 @@ operações até o dia seguinte; não há cobrança sem você cadastrar um cart�
 1. Crie um repositório no GitHub (pode ser privado) e envie todo o conteúdo desta pasta.
 2. Abra a aba **Actions** do repositório. O fluxo **Gerar APK Android** roda sozinho a cada envio
    (ou clique em *Run workflow*).
-3. Quando terminar (cerca de 5 minutos), abra a execução e baixe **Grilinho-Secretaria-APK**.
-   Dentro do .zip está o arquivo `Grilinho-Secretaria.apk`.
+3. Quando terminar (cerca de 3 minutos), o APK mais recente fica sempre no mesmo endereço:
+   https://github.com/carlossandro/grilinho-secretaria/releases/download/apk/Grilinho-Secretaria.apk
 4. Passe o APK para o celular Android e toque nele. O Android vai pedir para permitir
    "instalar apps desconhecidos" — permita apenas para essa instalação.
 
