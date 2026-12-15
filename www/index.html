@@ -856,10 +856,9 @@ async function verificaAcesso(){
  ],db.doc('config/escola'));
  db.collection('acessos').onSnapshot(s=>{acessos=s.docs.map(d=>({...d.data(),id:d.id}));const eu=acessos.find(x=>x.id===fbUser.email);if(!eu){telaLogin('Seu acesso foi removido.',true);return}meuAcesso=eu;if(cur==='config')render()},()=>{});
 }
-async function telaLogin(msg='',logado=false){
+function telaLogin(msg='',logado=false,semAdmin=null){
  const L=$('#login');L.style.display='flex';
- let semAdmin=false;
- if(!logado){try{const s=await db.doc('config/setup').get();semAdmin=!s.exists}catch(e){}}
+ if(!logado&&semAdmin===null){semAdmin=false;db.doc('config/setup').get().then(s=>{const f=$('#flog');if(!s.exists&&f&&!f.email.value&&!f.senha.value&&$('#login').style.display!=='none')telaLogin(msg,false,true)}).catch(()=>{})}
  $('#lbox').innerHTML=logado?`<p class="lmsg">${esc(msg)}</p><p class="muted">Conectado como ${esc(fbUser?.email||'')}</p><button class="btn p" data-act="sair" style="width:100%">Sair e entrar com outro e-mail</button>`:
  `${msg?`<p class="lmsg">${esc(msg)}</p>`:''}<form id="flog" class="grid" style="gap:12px">${F('email','E-mail','','email','required autocomplete="username"')}${F('senha','Senha','','password','required autocomplete="current-password"')}<button class="btn p" style="width:100%">Entrar</button></form>
  <button class="btn" style="width:100%;margin-top:10px;border:0;background:transparent;color:var(--brt)" data-act="esqueci">Esqueci minha senha</button>
