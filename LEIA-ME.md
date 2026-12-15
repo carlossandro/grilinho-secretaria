@@ -20,6 +20,12 @@ Funciona no navegador do computador, no celular (Android e iPhone) e como APK An
 - **PIX**: QR Code e "copia e cola" com o valor da mensalidade, também enviados na cobrança por WhatsApp.
 - **Virada de ano letivo e rematrícula**: passa as turmas para a etapa seguinte, registra o ano no histórico e marca "Rematrícula pendente".
 - **Funções**: Administradora, Secretaria e Professora (só as próprias turmas, sem financeiro).
+- **Financeiro**: multa e juros automáticos nos atrasos, desconto de pontualidade, desconto para irmãos, recibo pelo WhatsApp e relatório anual.
+- **Importar alunos** de planilha CSV (Alunos → Importar planilha; há planilha modelo).
+- **Pré-matrícula online e lista de espera**: formulário público em `https://carlossandro.github.io/grilinho-secretaria/#inscricao`.
+- **Censo Escolar**: campos do Educacenso na ficha do aluno, lista de pendências e planilha CSV.
+- **Histórico de alterações**: quem criou, alterou ou excluiu cada registro (Configurações).
+- **Lembrete de backup** no Painel quando passa de 7 dias sem baixar uma cópia.
 - **Configurações**: dados da escola, chave PIX, valores padrão, backup e restauração.
 
 ## Onde ficam os dados
@@ -65,7 +71,7 @@ operações até o dia seguinte; não há cobrança sem você cadastrar um cart�
 ### Segurança
 
 > **Sempre que `firestore.rules` mudar, cole o arquivo de novo** em Firestore → Regras → Publicar.
-> A versão 1.2 (funções, notas, relatórios e histórico) precisa das regras novas.
+> A versão 1.3 (pré-matrícula online e histórico de alterações) precisa das regras novas.
 
 - Só e-mails liberados em **Pessoas com acesso** veem ou alteram os dados (regras em `firestore.rules`).
 - Ao sair (**Sair**), o app apaga a cópia local dos dados naquele aparelho.

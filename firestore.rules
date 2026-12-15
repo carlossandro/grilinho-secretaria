@@ -80,6 +80,26 @@ service cloud.firestore {
       allow delete: if staff();
     }
 
+    // Pré-matrícula: qualquer pessoa envia pelo formulário público (campos e tamanhos limitados);
+    // só secretaria e administração leem, alteram e excluem.
+    match /preMatriculas/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['nome', 'nascimento', 'segmento', 'periodo', 'ano', 'responsavel', 'parentesco', 'telefone', 'email', 'endereco', 'origem', 'obs', 'status', 'criadoEm'])
+        && request.resource.data.nome is string && request.resource.data.nome.size() > 1 && request.resource.data.nome.size() <= 120
+        && request.resource.data.responsavel is string && request.resource.data.responsavel.size() > 1 && request.resource.data.responsavel.size() <= 120
+        && request.resource.data.telefone is string && request.resource.data.telefone.size() >= 8 && request.resource.data.telefone.size() <= 20
+        && request.resource.data.get('email', '').size() <= 120
+        && request.resource.data.get('endereco', '').size() <= 200
+        && request.resource.data.get('obs', '').size() <= 1000
+        && request.resource.data.status == 'Novo';
+      allow read, update, delete: if staff();
+    }
+
+    // Histórico de alterações: cada pessoa registra só em seu próprio nome; só administradoras leem; ninguém altera.
+    match /auditoria/{id} {
+      allow create: if membro() && request.resource.data.por == email();
+      allow read: if admin();
+    }
+
     // Financeiro, equipe e histórico escolar: só secretaria e administração.
     match /mensalidades/{id} { allow read, write: if staff(); }
     match /lancamentos/{id} { allow read, write: if staff(); }

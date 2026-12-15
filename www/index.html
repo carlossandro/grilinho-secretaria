@@ -141,7 +141,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--brl)}
 #printArea{display:none}
 @media print{html,body{background:#fff!important}body>*:not(#printArea){display:none!important}#printArea{display:block!important}#printArea .paper{box-shadow:none;padding:0;max-width:none}@page{margin:18mm}}
 </style>
-<style>#login{position:fixed;inset:0;z-index:40;background:radial-gradient(circle at 50% 30%,#d3302b,#a01816);display:none;align-items:center;justify-content:center;padding:20px;overflow-y:auto}#login .lc{background:var(--bg);border-radius:22px;padding:26px;width:min(420px,100%);margin:auto}#login h2{color:var(--brt);font-size:28px;margin:10px 0 2px}#login .lc>img{display:block;width:128px;height:128px;margin:0 auto 4px}#login .lc>h2,#login .lc>p{text-align:center}.lmsg{background:var(--rl);color:var(--r);padding:10px 12px;border-radius:12px;font-weight:700}</style>
+<style>#login{position:fixed;inset:0;z-index:40;background:radial-gradient(circle at 50% 30%,#d3302b,#a01816);display:none;align-items:center;justify-content:center;padding:20px;overflow-y:auto}#login .lc{background:var(--bg);border-radius:22px;padding:26px;width:min(420px,100%);margin:auto}#login h2{color:var(--brt);font-size:28px;margin:10px 0 2px}#login .lc>img{display:block;width:128px;height:128px;margin:0 auto 4px}#login .lc>h2,#login .lc>p{text-align:center}#pub{position:fixed;inset:0;z-index:45;background:radial-gradient(circle at 50% 30%,#d3302b,#a01816);display:flex;align-items:flex-start;justify-content:center;padding:20px;overflow-y:auto}#pub .lc{background:var(--bg);border-radius:22px;padding:26px;margin:auto}#pub .lc>img{display:block;width:110px;height:110px;margin:0 auto}#pub h2{text-align:center;color:var(--brt);font-size:28px;margin:8px 0 2px}#pub .lc>p{text-align:center}.lmsg{background:var(--rl);color:var(--r);padding:10px 12px;border-radius:12px;font-weight:700}</style>
 <div id="login"><div class="lc"><img class="logo" alt="Logo Grilinho Falante"><h2>Grilinho Falante</h2><p class="muted" style="margin:0 0 16px">Secretaria e administração</p><div id="lbox"></div></div></div>
 <div id="ov" role="dialog" aria-modal="true"><div id="md"><header><h2 id="mt"></h2><button class="x" data-act="close" aria-label="Fechar">×</button></header><div id="mb"></div><div id="mf"></div></div></div>
 <div id="toast" role="status"></div>
@@ -176,9 +176,9 @@ const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';clea
 const byName=(a,b)=>(a.nome||'').localeCompare(b.nome||'','pt-BR');
 
 /* ---------- dados ---------- */
-const COLS={alunos:'alunos',turmas:'turmas',mens:'mensalidades',lanc:'lancamentos',func:'funcionarios',com:'comunicados',agenda:'agenda',freq:'frequencia',notas:'notas',rel:'relatorios',hist:'historicos'};
-const ESC0={nome:'Jardim Escola Clubinho Grilinho Falante',fantasia:'Grilinho Falante',cnpj:'',endereco:'',cidade:'',telefone:'',email:'',diretora:'',secretaria:'',valorPadrao:0,vencimento:10,anoLetivo:new Date().getFullYear(),pix:'',materias:'Língua Portuguesa, Matemática, Ciências, História, Geografia, Arte, Educação Física, Inglês',mediaMin:6,cargaHoraria:800,parcelas:12,multa:2,juros:1};
-const S={escola:{...ESC0},alunos:[],turmas:[],mens:[],lanc:[],func:[],com:[],agenda:[],freq:[],notas:[],rel:[],hist:[]};
+const COLS={alunos:'alunos',turmas:'turmas',mens:'mensalidades',lanc:'lancamentos',func:'funcionarios',com:'comunicados',agenda:'agenda',freq:'frequencia',notas:'notas',rel:'relatorios',hist:'historicos',pre:'preMatriculas'};
+const ESC0={nome:'Jardim Escola Clubinho Grilinho Falante',fantasia:'Grilinho Falante',cnpj:'',endereco:'',cidade:'',telefone:'',email:'',diretora:'',secretaria:'',valorPadrao:0,vencimento:10,anoLetivo:new Date().getFullYear(),pix:'',materias:'Língua Portuguesa, Matemática, Ciências, História, Geografia, Arte, Educação Física, Inglês',mediaMin:6,cargaHoraria:800,parcelas:12,multa:2,juros:1,encargos:'Sim',descIrmao:0,descPont:0,inep:''};
+const S={escola:{...ESC0},alunos:[],turmas:[],mens:[],lanc:[],func:[],com:[],agenda:[],freq:[],notas:[],rel:[],hist:[],pre:[]};
 let mode='local',db=null,ready=false,fbCfg=null,meuAcesso=null,fbUser=null;
 const LK='grilinho.secretaria.v1',FBK='grilinho.fbconfig';
 function loadLocal(){try{const j=JSON.parse(localStorage.getItem(LK)||'null');if(j){for(const k in S)if(j[k])S[k]=j[k];S.escola={...ESC0,...S.escola}}}catch(e){}}
@@ -197,25 +197,27 @@ function localPut(k,obj){
 }
 function put(k,obj){
  if(!obj.id)obj.id=uid();
- obj.atualizado=new Date().toISOString();
- localPut(k,obj);
+ const existia=S[k].some(x=>x.id===obj.id);
+ obj.atualizado=new Date().toISOString();if(fbUser?.email)obj.atualizadoPor=fbUser.email;
+ localPut(k,obj);audita(existia?'alterou':'criou',k,obj);
  if(mode!=='local'){const {id,...rest}=obj;bg(db.doc(COLS[k]+'/'+id).set(plain(rest)))}
  else saveLocal();
  render();return obj;
 }
 function del(k,id){
+ audita('excluiu',k,S[k].find(x=>x.id===id)||{id});
  if(mode==='local')S[k]=S[k].filter(x=>x.id!==id);
  else{for(const g of Object.values(qres[k]||{})){const i=g.findIndex(x=>x.id===id);if(i>=0)g.splice(i,1)}mergeK(k);bg(db.doc(COLS[k]+'/'+id).delete())}
  if(mode==='local')saveLocal();
  render();
 }
-function putEscola(o){S.escola={...ESC0,...o};if(mode!=='local')bg(db.doc('config/escola').set(plain(S.escola)));else saveLocal();render()}
+function putEscola(o,quieto){S.escola={...ESC0,...o};if(!quieto)audita('alterou','escola',{});if(mode!=='local')bg(db.doc('config/escola').set(plain(S.escola)));else saveLocal();render()}
 
 const T=id=>S.turmas.find(t=>t.id===id);
 const A=id=>S.alunos.find(a=>a.id===id);
 const ativos=()=>S.alunos.filter(a=>a.status==='Ativo'||a.status==='Rematrícula pendente');
 const turmaNome=id=>T(id)?.nome||'Sem turma';
-const valorAluno=a=>{const base=num(a.mensalidade)||num(S.escola.valorPadrao);return Math.round(base*(1-num(a.desconto)/100)*100)/100};
+const valorAluno=a=>{const base=num(a.mensalidade)||num(S.escola.valorPadrao);const ir=ehIrmaoDesconto(a)?num(S.escola.descIrmao):0;return Math.round(base*(1-num(a.desconto)/100)*(1-ir/100)*100)/100};
 const stMens=m=>m.status==='pago'?'pago':(m.vencimento<today()?'atrasado':'aberto');
 
 /* ---------- ícones ---------- */
@@ -287,7 +289,7 @@ R.painel=()=>{
  const tur=[...S.turmas].sort(byName).map(t=>{const n=at.filter(a=>a.turmaId===t.id).length,c=num(t.capacidade)||0;return {t,n,c}});
  const hello=new Date().getHours()<12?'Bom dia':new Date().getHours()<18?'Boa tarde':'Boa noite';
  $('#tact').innerHTML=`<button class="btn p" data-act="novoAluno">+ Novo aluno</button>`;
- return `<p class="muted" style="margin:-8px 0 16px;font-size:17px">${hello}! Hoje é ${fext(today())}.</p>
+ return `<p class="muted" style="margin:-8px 0 16px;font-size:17px">${hello}! Hoje é ${fext(today())}.</p>${avisoBackup()}
  <div class="grid g4">
   <div class="card kpi hl"><div class="l">Alunos ativos</div><div class="n">${at.length}</div><div class="s">${cap?`${Math.round(at.length/cap*100)}% das ${cap} vagas`:'Cadastre a capacidade das turmas'}</div></div>
   <div class="card kpi"><div class="l">Recebido em ${MESES[mesN-1]}</div><div class="n money">${brl(rec)}</div><div class="s">${prev?`de ${brl(prev)} previstos`:'Mensalidades do mês ainda não geradas'}</div></div>
@@ -312,10 +314,12 @@ R.painel=()=>{
 };
 
 R.alunos=()=>{
- if(!isProf())$('#tact').innerHTML=`<button class="btn p" data-act="novoAluno">+ Novo aluno</button>`;
+ if(!isProf())$('#tact').innerHTML=`<div class="row"><button class="btn" data-act="importAlunos">Importar planilha</button><button class="btn p" data-act="novoAluno">+ Novo aluno</button></div>`;
+ const abas=isProf()?'':`<div class="tabs"><button data-act="atab" data-v="alunos" class="${ui.atab!=='espera'?'on':''}">Alunos</button><button data-act="atab" data-v="espera" class="${ui.atab==='espera'?'on':''}">Lista de espera${S.pre.length?' ('+S.pre.length+')':''}</button></div>`;
+ if(ui.atab==='espera'&&!isProf())return abas+listaEspera();
  const q=ui.q.toLowerCase();
  const l=S.alunos.filter(a=>(!ui.ft||a.turmaId===ui.ft)&&(!ui.fs||a.status===ui.fs)&&(!q||[a.nome,a.matricula,a.r1nome,a.r2nome].join(' ').toLowerCase().includes(q))).sort(byName);
- return `<div class="row" style="margin-bottom:14px">
+ return abas+`<div class="row" style="margin-bottom:14px">
   <input id="q" placeholder="Buscar por nome, matrícula ou responsável" value="${esc(ui.q)}" style="flex:2 1 260px" type="search">
   <select id="ft" style="flex:1 1 160px">${turmaOpts('Todas as turmas').map(([v,t])=>`<option value="${esc(v)}" ${v===ui.ft?'selected':''}>${esc(t)}</option>`).join('')}</select>
   <select id="fs" style="flex:1 1 140px">${[['','Todas as situações'],'Ativo','Rematrícula pendente','Pré-matrícula','Trancado','Transferido','Concluído'].map(o=>{const[v,t]=Array.isArray(o)?o:[o,o];return `<option value="${v}" ${v===ui.fs?'selected':''}>${t}</option>`}).join('')}</select>
@@ -325,7 +329,7 @@ R.alunos=()=>{
 };
 const tagSt=s=>`<span class="tag ${({'Ativo':'t-g','Rematrícula pendente':'t-y','Pré-matrícula':'t-y','Trancado':'t-m','Transferido':'t-b','Concluído':'t-b'})[s]||'t-m'}">${esc(s||'—')}</span>`;
 
-function formAluno(a={}){
+function formAluno(a={},preId=null){
  const novo=!a.id;
  openM(novo?'Novo aluno':'Editar aluno',`<form id="fa">
  <fieldset><legend>Criança</legend><div class="form">
@@ -361,6 +365,15 @@ function formAluno(a={}){
   ${F('pediatra','Pediatra / telefone',a.pediatra)}
  </div></fieldset>
  <fieldset><legend>Saída e segurança</legend><div class="form">${F('autorizados','Pessoas autorizadas a buscar (nome, parentesco e documento)',a.autorizados,'textarea')}${SEL('imagem','Autoriza uso de imagem',a.imagem,['','Sim','Não'])}</div></fieldset>
+ <fieldset><legend>Censo Escolar</legend><div class="form">
+  ${F('inep','ID INEP do aluno',a.inep)}
+  ${SEL('corRaca','Cor/raça',a.corRaca,['','Branca','Preta','Parda','Amarela','Indígena','Não declarada'])}
+  ${F('nis','NIS (CadÚnico)',a.nis)}
+  ${SEL('nacionalidade','Nacionalidade',a.nacionalidade,['','Brasileira','Brasileira nascida no exterior ou naturalizada','Estrangeira'])}
+  ${SEL('deficiencia','Deficiência, TEA ou altas habilidades',a.deficiencia,['','Não','Sim'])}
+  ${F('defDesc','Qual (se sim)',a.defDesc)}
+  ${SEL('transporte','Transporte escolar público',a.transporte,['','Não utiliza','Utiliza'])}
+ </div></fieldset>
  <fieldset><legend>Financeiro</legend><div class="form">
   ${F('mensalidade','Mensalidade (R$) — vazio usa o valor padrão',a.mensalidade,'number')}
   ${F('desconto','Desconto (%)',a.desconto,'number')}
@@ -368,7 +381,7 @@ function formAluno(a={}){
  </div></fieldset>
  <div class="form">${F('obs','Observações',a.obs,'textarea')}</div>
  </form>`,`${novo?'':`<button class="btn d" data-act="delAluno" data-id="${esc(a.id)}">Excluir</button><span class="sp"></span>`}<button class="btn" data-act="close">Cancelar</button><button class="btn p" form="fa">Salvar</button>`);
- $('#fa').onsubmit=async e=>{e.preventDefault();const d=fdata(e.target);if(!d.nome.trim())return;await put('alunos',{...a,...d,nome:d.nome.trim()});closeM();toast(novo?'Aluno cadastrado':'Dados atualizados')};
+ $('#fa').onsubmit=async e=>{e.preventDefault();const d=fdata(e.target);if(!d.nome.trim())return;await put('alunos',{...a,...d,nome:d.nome.trim()});if(preId)del('pre',preId);closeM();toast(novo?'Aluno cadastrado':'Dados atualizados')};
 }
 function proxMatricula(){const y=new Date().getFullYear();const n=S.alunos.map(a=>String(a.matricula||'')).filter(m=>m.startsWith(y+'')).map(m=>+m.slice(4)||0);return y+String((n.length?Math.max(...n):0)+1).padStart(3,'0')}
 
@@ -455,7 +468,7 @@ function marca(id,v){const cur=regDia(ui.fdate,ui.fturma)[id];gravaFreq(ui.fdate
 
 const tagMens=m=>{const s=stMens(m);return `<span class="tag ${s==='pago'?'t-g':s==='atrasado'?'t-r':'t-y'}">${s==='pago'?'Pago':s==='atrasado'?'Atrasado':'Em aberto'}</span>`};
 R.financeiro=()=>{
- const tabs=`<div class="tabs">${[['mens','Mensalidades'],['caixa','Entradas e saídas'],['resumo','Resumo do mês'],['inad','Inadimplência']].map(([k,l])=>`<button data-act="ftabfin" data-v="${k}" class="${ui.ftab===k?'on':''}">${l}</button>`).join('')}</div>`;
+ const tabs=`<div class="tabs">${[['mens','Mensalidades'],['caixa','Entradas e saídas'],['resumo','Resumo do mês'],['anual','Anual'],['inad','Inadimplência']].map(([k,l])=>`<button data-act="ftabfin" data-v="${k}" class="${ui.ftab===k?'on':''}">${l}</button>`).join('')}</div>`;
  if(ui.ftab==='mens'){
   $('#tact').innerHTML=`<button class="btn p" data-act="gerarMens">Gerar mensalidades</button>`;
   const l=S.mens.filter(m=>m.competencia===ui.fcomp&&(!ui.fst||stMens(m)===ui.fst)).map(m=>({m,a:A(m.alunoId)})).sort((x,y)=>byName(x.a||{},y.a||{}));
@@ -463,7 +476,7 @@ R.financeiro=()=>{
   const sum=s=>all.filter(m=>stMens(m)===s).reduce((t,m)=>t+num(m.valor),0);
   return tabs+`<div class="row" style="margin-bottom:14px"><input type="month" id="fcomp" value="${esc(ui.fcomp)}" style="flex:1 1 160px"><select id="fst" style="flex:1 1 160px">${[['','Todas'],['aberto','Em aberto'],['atrasado','Atrasadas'],['pago','Pagas']].map(([v,t])=>`<option value="${v}" ${v===ui.fst?'selected':''}>${t}</option>`).join('')}</select><button class="btn" data-act="novaMens">+ Cobrança avulsa</button></div>
   <div class="grid g4" style="margin-bottom:14px"><div class="card kpi"><div class="l">Recebido</div><div class="n money" style="color:var(--g)">${brl(all.filter(m=>m.status==='pago').reduce((t,m)=>t+num(m.valorPago??m.valor),0))}</div></div><div class="card kpi"><div class="l">Em aberto</div><div class="n money">${brl(sum('aberto'))}</div></div><div class="card kpi warn"><div class="l">Atrasado</div><div class="n money">${brl(sum('atrasado'))}</div></div></div>
-  <div class="card" style="padding:6px 14px">${l.length?`<table class="stack"><thead><tr><th>Aluno</th><th>Descrição</th><th>Vencimento</th><th>Valor</th><th>Situação</th><th></th></tr></thead><tbody>${l.map(({m,a})=>`<tr><td><b>${esc(a?.nome||'Aluno removido')}</b></td><td>${esc(m.descricao||'Mensalidade')}</td><td>${fd(m.vencimento)}</td><td class="money">${brl(m.valor)}</td><td>${tagMens(m)}${m.status==='pago'?`<div class="small muted">${fd(m.dataPagamento)} · ${esc(m.forma||'')}</div>`:''}</td><td><div class="row" style="gap:6px;justify-content:flex-end">${m.status==='pago'?`<button class="btn sm" data-act="doc" data-t="recibo" data-id="${esc(m.id)}">Recibo</button>`:`<button class="btn sm p" data-act="pagar" data-id="${esc(m.id)}">Receber</button><button class="btn sm" data-act="pix" data-id="${esc(m.id)}">PIX</button>${a?.r1tel?`<a class="btn sm" target="_blank" rel="noopener" href="${esc(wa(a.r1tel,msgCobranca(m,a)))}">Cobrar</a>`:''}`}<button class="btn sm" data-act="editMens" data-id="${esc(m.id)}" aria-label="Editar">…</button></div></td></tr>`).join('')}</tbody></table>`:`<p class="empty">Nenhuma cobrança em ${esc(fmes(ui.fcomp))}. Use “Gerar mensalidades” para criar as cobranças de todos os alunos ativos.</p>`}</div>`;
+  <div class="card" style="padding:6px 14px">${l.length?`<table class="stack"><thead><tr><th>Aluno</th><th>Descrição</th><th>Vencimento</th><th>Valor</th><th>Situação</th><th></th></tr></thead><tbody>${l.map(({m,a})=>`<tr><td><b>${esc(a?.nome||'Aluno removido')}</b></td><td>${esc(m.descricao||'Mensalidade')}</td><td>${fd(m.vencimento)}</td><td class="money">${brl(m.valor)}${obsDevido(m)?`<div class="small muted" style="white-space:normal">${obsDevido(m)}</div>`:''}</td><td>${tagMens(m)}${m.status==='pago'?`<div class="small muted">${fd(m.dataPagamento)} · ${esc(m.forma||'')}</div>`:''}</td><td><div class="row" style="gap:6px;justify-content:flex-end">${m.status==='pago'?`<button class="btn sm" data-act="doc" data-t="recibo" data-id="${esc(m.id)}">Recibo</button>${a?.r1tel?`<a class="btn sm" target="_blank" rel="noopener" href="${esc(wa(a.r1tel,msgRecibo(m)))}">Enviar</a>`:''}`:`<button class="btn sm p" data-act="pagar" data-id="${esc(m.id)}">Receber</button><button class="btn sm" data-act="pix" data-id="${esc(m.id)}">PIX</button>${a?.r1tel?`<a class="btn sm" target="_blank" rel="noopener" href="${esc(wa(a.r1tel,msgCobranca(m,a)))}">Cobrar</a>`:''}`}<button class="btn sm" data-act="editMens" data-id="${esc(m.id)}" aria-label="Editar">…</button></div></td></tr>`).join('')}</tbody></table>`:`<p class="empty">Nenhuma cobrança em ${esc(fmes(ui.fcomp))}. Use “Gerar mensalidades” para criar as cobranças de todos os alunos ativos.</p>`}</div>`;
  }
  if(ui.ftab==='caixa'){
   $('#tact').innerHTML=`<button class="btn p" data-act="novoLanc">+ Lançamento</button>`;
@@ -483,12 +496,18 @@ R.financeiro=()=>{
   <div class="grid g4"><div class="card kpi"><div class="l">Entradas</div><div class="n money" style="color:var(--g)">${brl(te)}</div><div class="s">${brl(mens)} de mensalidades</div></div><div class="card kpi"><div class="l">Saídas</div><div class="n money" style="color:var(--r)">${brl(ts)}</div></div><div class="card kpi hl"><div class="l">Saldo do mês</div><div class="n money">${brl(te-ts)}</div></div></div>
   <div class="card sec"><h2 style="font-size:20px;margin-bottom:8px">Despesas por categoria</h2>${cats.length?cats.map(([k,v])=>`<div style="margin:10px 0"><div class="row small"><b>${esc(k)}</b><span class="sp"></span><span class="money">${brl(v)}</span></div><div class="bar"><i style="width:${v/mx*100}%;background:var(--r)"></i></div></div>`).join(''):'<p class="muted">Nenhuma despesa lançada.</p>'}</div>`;
  }
+ if(ui.ftab==='anual'){
+  ui.fano=ui.fano||anoL();garanteFinAno(+ui.fano);
+  const r=htmlAnual(+ui.fano);
+  return tabs+`<div class="row" style="margin-bottom:14px"><select id="fano" style="max-width:160px">${[anoL()-2,anoL()-1,anoL(),anoL()+1].map(y=>`<option ${y==ui.fano?'selected':''}>${y}</option>`).join('')}</select><span class="sp"></span><button class="btn" data-act="doc" data-t="anual" data-id="${esc(ui.fano)}">Imprimir</button></div>
+  <div class="grid g4" style="margin-bottom:14px"><div class="card kpi"><div class="l">Recebido de mensalidades</div><div class="n money" style="color:var(--g)">${brl(r.T.mens)}</div><div class="s">${r.T.prev?Math.round(r.T.mens/r.T.prev*100)+'% do lançado':''}</div></div><div class="card kpi"><div class="l">Outras entradas</div><div class="n money">${brl(r.T.ent)}</div></div><div class="card kpi"><div class="l">Saídas</div><div class="n money" style="color:var(--r)">${brl(r.T.sai)}</div></div><div class="card kpi hl"><div class="l">Saldo do ano</div><div class="n money">${brl(r.T.saldo)}</div></div></div>${r.html}`;
+ }
  const at=S.mens.filter(m=>stMens(m)==='atrasado');const g={};at.forEach(m=>{(g[m.alunoId]=g[m.alunoId]||[]).push(m)});
- const l=Object.entries(g).map(([id,ms])=>({a:A(id),ms,t:ms.reduce((s,m)=>s+num(m.valor),0)})).sort((x,y)=>y.t-x.t);
+ const l=Object.entries(g).map(([id,ms])=>({a:A(id),ms,t:ms.reduce((s,m)=>s+devido(m).total,0),o:ms.reduce((s,m)=>s+num(m.valor),0)})).sort((x,y)=>y.t-x.t);
  return tabs+`<div class="row" style="margin-bottom:14px"><span class="muted">Total em atraso: <b class="money" style="color:var(--r)">${brl(l.reduce((s,x)=>s+x.t,0))}</b> · ${l.length} família(s)</span><span class="sp"></span><button class="btn" data-act="doc" data-t="inad" data-id="x">Imprimir relatório</button></div>
- <div class="card" style="padding:6px 14px">${l.length?`<table class="stack"><thead><tr><th>Aluno</th><th>Responsável</th><th>Meses</th><th>Total</th><th></th></tr></thead><tbody>${l.map(({a,ms,t})=>`<tr><td><b>${esc(a?.nome||'Aluno removido')}</b></td><td>${esc(a?.r1nome||'')}<div class="small muted">${esc(a?.r1tel||'')}</div></td><td>${ms.map(m=>esc(fd(m.competencia))).join(', ')}</td><td class="money" style="color:var(--r);font-weight:800">${brl(t)}</td><td>${a?.r1tel?`<a class="btn sm" target="_blank" rel="noopener" href="${esc(wa(a.r1tel,`Olá, ${(a.r1nome||'').split(' ')[0]}! A secretaria do ${S.escola.fantasia||'Grilinho Falante'} informa que constam em aberto as mensalidades de ${a.nome.split(' ')[0]}: ${ms.map(m=>fmes(m.competencia)).join(', ')}, total de ${brl(t)}.${pixPayload(t,'A'+a.id)?'\n\nPIX copia e cola:\n'+pixPayload(t,'A'+a.id):''}\n\nSe já pagou, por favor desconsidere. Obrigado!`))}">Cobrar</a>`:''}${a?`<button class="btn sm" data-act="pixTot" data-id="${esc(a.id)}" data-v="${t}">PIX</button>`:''}</td></tr>`).join('')}</tbody></table>`:'<p class="empty">Nenhuma família em atraso.</p>'}</div>`;
+ <div class="card" style="padding:6px 14px">${l.length?`<table class="stack"><thead><tr><th>Aluno</th><th>Responsável</th><th>Meses</th><th>Total</th><th></th></tr></thead><tbody>${l.map(({a,ms,t})=>`<tr><td><b>${esc(a?.nome||'Aluno removido')}</b></td><td>${esc(a?.r1nome||'')}<div class="small muted">${esc(a?.r1tel||'')}</div></td><td>${ms.map(m=>esc(fd(m.competencia))).join(', ')}</td><td class="money" style="color:var(--r);font-weight:800">${brl(t)}${l.find(x=>x.a===a&&x.t!==x.o)?`<div class="small muted" style="font-weight:400">original ${brl(l.find(x=>x.a===a).o)}</div>`:''}</td><td>${a?.r1tel?`<a class="btn sm" target="_blank" rel="noopener" href="${esc(wa(a.r1tel,`Olá, ${(a.r1nome||'').split(' ')[0]}! A secretaria do ${S.escola.fantasia||'Grilinho Falante'} informa que constam em aberto as mensalidades de ${a.nome.split(' ')[0]}: ${ms.map(m=>fmes(m.competencia)).join(', ')}, total de ${brl(t)}.${pixPayload(t,'A'+a.id)?'\n\nPIX copia e cola:\n'+pixPayload(t,'A'+a.id):''}\n\nSe já pagou, por favor desconsidere. Obrigado!`))}">Cobrar</a>`:''}${a?`<button class="btn sm" data-act="pixTot" data-id="${esc(a.id)}" data-v="${t}">PIX</button>`:''}</td></tr>`).join('')}</tbody></table>`:'<p class="empty">Nenhuma família em atraso.</p>'}</div>`;
 };
-const msgCobranca=(m,a)=>{const code=pixPayload(num(m.valor),'M'+m.id);return `Olá, ${(a.r1nome||'').split(' ')[0]}! Lembrete da secretaria do ${S.escola.fantasia||'Grilinho Falante'}: a mensalidade de ${fmes(m.competencia)} de ${a.nome.split(' ')[0]}, no valor de ${brl(m.valor)}, vence em ${fd(m.vencimento)}.${code?'\n\nPIX copia e cola:\n'+code:''}\n\nObrigado!`};
+const msgCobranca=(m,a)=>{const dv=devido(m),code=pixPayload(dv.total,'M'+m.id);return `Olá, ${(a.r1nome||'').split(' ')[0]}! Lembrete da secretaria do ${S.escola.fantasia||'Grilinho Falante'}: a mensalidade de ${fmes(m.competencia)} de ${a.nome.split(' ')[0]}, no valor de ${brl(m.valor)}, ${m.vencimento<today()?`venceu em ${fd(m.vencimento)}`:`vence em ${fd(m.vencimento)}`}.${dv.total!==num(m.valor)?` Valor para pagamento hoje: ${brl(dv.total)}${dv.desconto?' (com desconto de pontualidade até o vencimento)':' (com multa e juros)'}.`:''}${code?'\n\nPIX copia e cola:\n'+code:''}\n\nObrigado!`};
 async function gerarMens(){
  const ym=ui.fcomp;const al=S.alunos.filter(a=>a.status==='Ativo');let n=0;
  const ja=new Set(S.mens.filter(m=>m.competencia===ym&&!m.avulsa).map(m=>m.alunoId));
@@ -512,12 +531,17 @@ function formMens(m={}){
 }
 function pagar(id){
  const m=S.mens.find(x=>x.id===id),a=A(m.alunoId);
- openM('Receber pagamento',`<p><b>${esc(a?.nome||'')}</b> · ${esc(m.descricao||'Mensalidade')} de ${esc(fmes(m.competencia))}</p><form id="fp" class="form">
-  ${F('valorPago','Valor recebido (R$)',m.valor,'number','required')}
+ openM('Receber pagamento',`<p style="margin-top:0"><b>${esc(a?.nome||'')}</b> · ${esc(m.descricao||'Mensalidade')} de ${esc(fmes(m.competencia))} · vencimento ${fd(m.vencimento)}</p><form id="fp" class="form">
   ${F('dataPagamento','Data do pagamento',today(),'date')}
   ${SEL('forma','Forma de pagamento','PIX',['PIX','Dinheiro','Cartão de débito','Cartão de crédito','Boleto','Transferência'])}
+  ${F('valorPago','Valor recebido (R$)',devido(m).total,'number','required')}
+  <div class="full small" id="fpcalc"></div>
+  <label class="full" style="display:flex;gap:10px;align-items:center;color:var(--ink);font-weight:600"><input type="checkbox" id="fpdisp" style="width:22px;min-height:22px">Dispensar multa e juros / não aplicar desconto</label>
  </form>`,`<button class="btn" data-act="close">Cancelar</button><button class="btn p" form="fp">Confirmar recebimento</button>`);
- $('#fp').onsubmit=async e=>{e.preventDefault();const d=fdata(e.target);await put('mens',{...m,...d,valorPago:num(d.valorPago),status:'pago'});closeM();toast('Pagamento registrado')};
+ const calc=()=>{const dt=$('#fp [name=dataPagamento]').value||today(),dv=devido(m,dt),disp=$('#fpdisp').checked;const v=disp?num(m.valor):dv.total;$('#fp [name=valorPago]').value=v.toFixed(2);
+  $('#fpcalc').innerHTML=disp||(!dv.desconto&&!dv.multa&&!dv.juros)?`Valor da mensalidade: <b>${brl(m.valor)}</b>`:dv.desconto?`Mensalidade ${brl(m.valor)} − desconto de pontualidade ${brl(dv.desconto)} = <b>${brl(dv.total)}</b>`:`Mensalidade ${brl(m.valor)} + multa ${brl(dv.multa)} + juros ${brl(dv.juros)} (${dv.dias} dia${dv.dias>1?'s':''}) = <b>${brl(dv.total)}</b>`};
+ calc();$('#fp [name=dataPagamento]').onchange=calc;$('#fpdisp').onchange=calc;
+ $('#fp').onsubmit=e=>{e.preventDefault();const d=fdata(e.target);const dv=devido(m,d.dataPagamento),disp=$('#fpdisp').checked;const novo=put('mens',{...m,...d,valorPago:num(d.valorPago),status:'pago',encargos:disp?0:Math.round((dv.multa+dv.juros)*100)/100,descontoPont:disp?0:dv.desconto});toast('Pagamento registrado');posPagamento(novo)};
 }
 const CATS_S=['Salários e encargos','Aluguel','Água, luz e internet','Alimentação','Material pedagógico','Material de limpeza','Manutenção','Impostos','Outros'];
 const CATS_E=['Matrícula','Uniforme','Material escolar','Eventos','Colônia de férias','Outros'];
@@ -534,7 +558,7 @@ function formLanc(x={}){
 }
 
 R.documentos=()=>{
- let D=[['declaracao','Declaração de matrícula','Comprova que a criança está matriculada e frequenta a escola.','aluno'],['decfreq','Declaração de frequência','Informa a frequência do aluno no mês escolhido.','aluno'],['ficha','Ficha cadastral','Todos os dados do aluno, responsáveis e saúde.','aluno'],['transfer','Declaração de transferência','Para a família levar à nova escola.','aluno'],['passeio','Autorização de passeio','Para os responsáveis assinarem antes de saídas.','turma'],['lista','Lista da turma','Nomes, idades e contatos, com espaço para assinatura.','turma'],['freqmes','Diário de frequência','Grade do mês com presenças da turma.','turma'],['inad','Relatório de inadimplência','Mensalidades em atraso por família.','nada'],['resumo','Resumo financeiro do mês','Entradas, saídas e saldo.','nada'],['contrato','Contrato de matrícula','Contrato de prestação de serviços já preenchido com aluno, responsável e valores.','aluno'],['boletim','Boletim escolar','1º ao 5º ano: notas por bimestre, médias e frequência do ano.','aluno'],['boletimT','Boletins da turma','Um boletim por aluno, para imprimir todos de uma vez.','turma'],['relatorio','Relatório de desenvolvimento','Creche e Pré-escola: relatório do semestre por campo de experiência.','aluno'],['historico','Histórico escolar','Anos cursados, médias, carga horária, frequência e resultado.','aluno']];
+ let D=[['declaracao','Declaração de matrícula','Comprova que a criança está matriculada e frequenta a escola.','aluno'],['decfreq','Declaração de frequência','Informa a frequência do aluno no mês escolhido.','aluno'],['ficha','Ficha cadastral','Todos os dados do aluno, responsáveis e saúde.','aluno'],['transfer','Declaração de transferência','Para a família levar à nova escola.','aluno'],['passeio','Autorização de passeio','Para os responsáveis assinarem antes de saídas.','turma'],['lista','Lista da turma','Nomes, idades e contatos, com espaço para assinatura.','turma'],['freqmes','Diário de frequência','Grade do mês com presenças da turma.','turma'],['inad','Relatório de inadimplência','Mensalidades em atraso por família.','nada'],['resumo','Resumo financeiro do mês','Entradas, saídas e saldo.','nada'],['contrato','Contrato de matrícula','Contrato de prestação de serviços já preenchido com aluno, responsável e valores.','aluno'],['boletim','Boletim escolar','1º ao 5º ano: notas por bimestre, médias e frequência do ano.','aluno'],['boletimT','Boletins da turma','Um boletim por aluno, para imprimir todos de uma vez.','turma'],['relatorio','Relatório de desenvolvimento','Creche e Pré-escola: relatório do semestre por campo de experiência.','aluno'],['historico','Histórico escolar','Anos cursados, médias, carga horária, frequência e resultado.','aluno'],['anual','Relatório financeiro anual','Recebido, outras entradas, saídas e saldo de cada mês do ano.','nada'],['censo','Dados para o Censo Escolar','Alunos com dados faltando e planilha para o Educacenso.','nada']];
  if(isProf())D=D.filter(x=>['lista','freqmes','boletim','boletimT','relatorio','passeio'].includes(x[0]));
  return `<p class="muted" style="margin-top:-6px">Escolha o documento, o aluno ou a turma, e gere. Você poderá imprimir ou baixar.</p><div class="grid g2">${D.map(([k,t,d,w])=>`<div class="card"><h2 style="font-size:21px">${t}</h2><p class="muted small" style="margin:4px 0 10px">${d}</p><div class="row">${w==='aluno'?`<select id="d_${k}" style="flex:1 1 200px">${[...S.alunos].sort(byName).map(a=>`<option value="${esc(a.id)}">${esc(a.nome)}</option>`).join('')}</select>`:w==='turma'?`<select id="d_${k}" style="flex:1 1 200px">${turmasVis().map(t=>`<option value="${esc(t.id)}">${esc(t.nome)}</option>`).join('')}</select>`:''}<button class="btn p" data-act="gerarDoc" data-t="${k}">Gerar</button></div></div>`).join('')}</div>`;
 };
@@ -619,11 +643,17 @@ R.config=()=>{
   ${F('parcelas','Parcelas da anuidade (contrato)',e.parcelas,'number')}
   ${F('multa','Multa por atraso (%)',e.multa,'number')}
   ${F('juros','Juros por mês de atraso (%)',e.juros,'number')}
+  ${SEL('encargos','Cobrar multa e juros automaticamente',e.encargos||'Sim',['Sim','Não'])}
+  ${F('descPont','Desconto de pontualidade até o vencimento (%)',e.descPont,'number')}
+  ${F('descIrmao','Desconto para irmãos a partir do 2º filho (%)',e.descIrmao,'number')}
+  ${F('inep','Código INEP da escola',e.inep)}
   ${F('cargaHoraria','Carga horária anual (h)',e.cargaHoraria,'number')}
   ${F('mediaMin','Média mínima para aprovação',e.mediaMin,'number')}
   ${F('materias','Matérias do 1º ao 5º ano (separadas por vírgula)',e.materias,'text','full')}
  </div><div class="row" style="margin-top:14px"><span class="sp"></span><button class="btn p">Salvar dados da escola</button></div></form>
  <div class="card sec"><h2 style="font-size:22px">Virada de ano letivo</h2><p class="muted">Ano letivo atual: <b>${anoL()}</b>. No fim do ano, passe as turmas para a etapa seguinte, registre o ano no histórico escolar de cada aluno e abra a rematrícula.</p><div class="row"><button class="btn y" data-act="virada">Fazer a virada para ${anoL()+1}</button></div></div>
+ <div class="card sec"><h2 style="font-size:22px">Censo Escolar</h2><p class="muted">Confira quais alunos estão sem os dados pedidos pelo Educacenso e baixe a planilha para conferência.</p><div class="row"><button class="btn" data-act="censo">Dados para o Censo</button></div></div>
+ ${mode!=='fb'||papel()==='admin'?`<div class="card sec"><h2 style="font-size:22px">Histórico de alterações</h2><p class="muted">Quem criou, alterou ou excluiu cadastros, cobranças, lançamentos e demais registros.</p><div class="row"><button class="btn" data-act="auditoria">Ver histórico</button></div></div>`:''}
  <div class="card sec"><h2 style="font-size:22px">Backup dos dados</h2><p class="muted">${mode!=='local'?'Os dados ficam guardados na nuvem e aparecem para todas as pessoas da equipe com acesso a este app. Mesmo assim, baixe uma cópia de segurança de vez em quando.':'Os dados ficam guardados somente neste aparelho. Baixe uma cópia de segurança toda semana e guarde no Drive ou e-mail; ela também serve para passar os dados para outro aparelho.'}</p>
   <div class="row"><button class="btn p" data-act="backup">Baixar backup</button><button class="btn" data-act="copyBackup">Copiar backup</button><label class="btn" style="color:var(--ink);font-size:15px">Restaurar de arquivo<input type="file" id="restore" accept=".json,application/json" hidden></label></div>
  </div>
@@ -631,7 +661,7 @@ R.config=()=>{
  <div class="card sec"><h2 style="font-size:22px">Outras ações</h2><p class="muted">Para conhecer o sistema, carregue turmas, alunos e mensalidades fictícias. Elas ficam marcadas como exemplo e podem ser apagadas depois.</p>
   <div class="row"><button class="btn y" data-act="exemplo">Carregar dados de exemplo</button><button class="btn" data-act="limpaEx">Apagar dados de exemplo</button><span class="sp"></span>${mode!=='fb'||meuAcesso?.papel==='admin'?'<button class="btn d" data-act="apagaTudo">Apagar todos os dados</button>':''}</div>
  </div>
- <p class="small muted sec">Secretaria Grilinho Falante · versão 1.2 · ${({fb:'sincronizado (Firebase)',db:'nuvem do Claude',local:'dados neste aparelho'})[mode]}</p>`;
+ <p class="small muted sec">Secretaria Grilinho Falante · versão 1.3 · ${({fb:'sincronizado (Firebase)',db:'nuvem do Claude',local:'dados neste aparelho'})[mode]}</p>`;
 };
 
 /* ---------- documentos ---------- */
@@ -663,11 +693,12 @@ function docHTML(t,id){
  if(t==='recibo'){const m=S.mens.find(x=>x.id===id);const a=m&&A(m.alunoId);if(!m)return null;const vp=num(m.valorPago??m.valor);
   return [`Recibo - ${a?.nome||''}`,`${head()}<h1>RECIBO Nº ${esc(m.id.slice(-6).toUpperCase())}</h1><p style="font-size:20px;text-align:right"><b>${brl(m.valorPago??m.valor)}</b></p><p>Recebemos de <b>${esc(a?.r1nome||'')}</b>${a?.r1cpf?`, CPF ${esc(fmtCpf(a.r1cpf))}`:''}, a importância de <b>${brl(vp)}</b> (${extenso(vp)}), referente a ${esc((m.descricao||'mensalidade').toLowerCase())} de ${esc(fmes(m.competencia))} do(a) aluno(a) <b>${esc(a?.nome||'')}</b>, paga em ${fd(m.dataPagamento)} via ${esc(m.forma||'')}.</p><p>Para clareza, firmamos o presente recibo, dando plena quitação do valor acima.</p>${local()}${sig(e.diretora,'Direção')}`]}
  if(t==='inad'){const at=S.mens.filter(m=>stMens(m)==='atrasado').sort((x,y)=>byName(A(x.alunoId)||{},A(y.alunoId)||{}));
-  return ['Inadimplência',`${head()}<h1>RELATÓRIO DE INADIMPLÊNCIA</h1><p style="text-align:center;margin-top:-10px">Posição em ${fd(today())}</p><table><thead><tr><th>Aluno</th><th>Responsável</th><th>Telefone</th><th>Competência</th><th>Vencimento</th><th>Valor</th></tr></thead><tbody>${at.map(m=>{const a=A(m.alunoId)||{};return `<tr><td>${esc(a.nome||'')}</td><td>${esc(a.r1nome||'')}</td><td>${esc(a.r1tel||'')}</td><td>${esc(fd(m.competencia))}</td><td>${fd(m.vencimento)}</td><td>${brl(m.valor)}</td></tr>`}).join('')}</tbody></table><p><b>Total: ${brl(at.reduce((s,m)=>s+num(m.valor),0))}</b></p>`]}
+  return ['Inadimplência',`${head()}<h1>RELATÓRIO DE INADIMPLÊNCIA</h1><p style="text-align:center;margin-top:-10px">Posição em ${fd(today())}</p><table><thead><tr><th>Aluno</th><th>Responsável</th><th>Telefone</th><th>Competência</th><th>Vencimento</th><th>Valor</th><th>Atualizado</th></tr></thead><tbody>${at.map(m=>{const a=A(m.alunoId)||{};return `<tr><td>${esc(a.nome||'')}</td><td>${esc(a.r1nome||'')}</td><td>${esc(fmtTel(a.r1tel)||'')}</td><td>${esc(fd(m.competencia))}</td><td>${fd(m.vencimento)}</td><td>${brl(m.valor)}</td><td>${brl(devido(m).total)}</td></tr>`}).join('')}</tbody></table><p><b>Total: ${brl(at.reduce((s,m)=>s+num(m.valor),0))} · atualizado com multa e juros: ${brl(at.reduce((s,m)=>s+devido(m).total,0))}</b></p>`]}
  if(t==='resumo'){const ym=id;const mp=S.mens.filter(m=>m.status==='pago'&&(m.dataPagamento||'').startsWith(ym));const la=S.lanc.filter(x=>x.data.startsWith(ym)).sort((a,b)=>a.data.localeCompare(b.data));const tm=mp.reduce((s,m)=>s+num(m.valorPago??m.valor),0);const te=tm+la.filter(x=>x.tipo!=='saida').reduce((s,x)=>s+num(x.valor),0),ts=la.filter(x=>x.tipo==='saida').reduce((s,x)=>s+num(x.valor),0);
   return ['Resumo financeiro',`${head()}<h1>RESUMO FINANCEIRO · ${esc(fmes(ym)).toUpperCase()}</h1><table><tr><th>Mensalidades recebidas (${mp.length})</th><td>${brl(tm)}</td></tr><tr><th>Total de entradas</th><td>${brl(te)}</td></tr><tr><th>Total de saídas</th><td>${brl(ts)}</td></tr><tr><th>Saldo</th><td><b>${brl(te-ts)}</b></td></tr></table><h3 style="margin:16px 0 6px">Lançamentos</h3><table><thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Valor</th></tr></thead><tbody>${la.map(x=>`<tr><td>${fd(x.data)}</td><td>${esc(x.descricao)}</td><td>${esc(x.categoria||'')}</td><td>${x.tipo==='saida'?'− ':''}${brl(x.valor)}</td></tr>`).join('')}</tbody></table>`]}
  if(['boletim','relatorio','historico','contrato'].includes(t)){const a=A(id);if(!a)return null;return [({boletim:'Boletim',relatorio:'Relatório',historico:'Histórico escolar',contrato:'Contrato'})[t]+' - '+a.nome,({boletim:docBoletim,relatorio:docRelatorio,historico:docHistorico,contrato:docContrato})[t](a)]}
  if(t==='boletimT'){const tu=T(id);if(!tu)return null;const al=ativos().filter(a=>a.turmaId===id).sort(byName);return [`Boletins - ${tu.nome}`,al.map(a=>`<div style="page-break-after:always;padding-bottom:24px">${docBoletim(a)}</div>`).join('')||'<p>Nenhum aluno ativo nesta turma.</p>']}
+ if(t==='anual'){const ano=+id;return [`Relatório anual ${ano}`,`${head()}<h1>RELATÓRIO FINANCEIRO ANUAL · ${ano}</h1>${htmlAnual(ano,true)}${local()}${sig(S.escola.diretora,'Direção')}`]}
  return null;
 }
 function extenso(v){
@@ -933,9 +964,178 @@ function painelProf(){
  <div class="card"><h2 style="font-size:22px">Próximos eventos</h2><div class="list">${ev.map(e=>`<div><div class="av" style="background:var(--brl);color:var(--brt)">${e.data.slice(8)}</div><div class="sp"><b>${esc(e.titulo)}</b><div class="small muted">${fd(e.data)} · ${esc(e.tipo||'')}</div></div></div>`).join('')||'<p class="empty">Nada agendado.</p>'}</div></div></div>`;
 }
 async function abreDoc(t,id){
+ if(t==='censo')return censoModal();
+ if(t==='anual')await garanteFinAno(+id);
  if(['boletim','boletimT','historico'].includes(t))await garanteAno(anoL());
  if(t==='historico')await lerHist(id);
  showDoc(t,id);
+}
+
+/* ---------- financeiro: descontos, multa e juros ---------- */
+const chaveFamilia=a=>digits(a.r1cpf)||(String(a.r1nome||'').trim().toLowerCase()+'|'+digits(a.r1tel));
+function ehIrmaoDesconto(a){
+ if(!num(S.escola.descIrmao)||!a.r1nome&&!a.r1cpf)return false;
+ const k=chaveFamilia(a);if(!k||k==='|')return false;
+ const fam=ativos().filter(x=>chaveFamilia(x)===k).sort((x,y)=>(x.dataMatricula||'').localeCompare(y.dataMatricula||'')||(x.nome||'').localeCompare(y.nome||''));
+ return fam.length>1&&fam[0].id!==a.id;
+}
+const diasEntre=(a,b)=>Math.round((new Date(b+'T12:00')-new Date(a+'T12:00'))/864e5);
+/* valor devido de uma cobrança numa data: desconto por pontualidade até o vencimento; multa e juros depois */
+function devido(m,data=today()){
+ const v=num(m.valor),r={valor:v,desconto:0,multa:0,juros:0,total:v,dias:0};
+ if(m.status==='pago')return r;
+ if(data<=m.vencimento){if(num(S.escola.descPont)&&!m.avulsa){r.desconto=Math.round(v*num(S.escola.descPont))/100;r.total=Math.round((v-r.desconto)*100)/100}return r}
+ if(S.escola.encargos==='Não')return r;
+ r.dias=diasEntre(m.vencimento,data);
+ r.multa=Math.round(v*num(S.escola.multa))/100;
+ r.juros=Math.round(v*num(S.escola.juros)/100/30*r.dias*100)/100;
+ r.total=Math.round((v+r.multa+r.juros)*100)/100;return r;
+}
+const obsDevido=(m,d=devido(m))=>d.desconto?`${brl(d.total)} até ${fd(m.vencimento)} (desconto de pontualidade)`:d.multa||d.juros?`${brl(d.total)} com multa e juros (${d.dias} dia${d.dias>1?'s':''} de atraso)`:'';
+function msgRecibo(m){const a=A(m.alunoId),e=S.escola;return `Olá, ${(a?.r1nome||'').split(' ')[0]}! Confirmamos o recebimento:\n\n*Recibo nº ${m.id.slice(-6).toUpperCase()}*\n${m.descricao||'Mensalidade'} de ${fmes(m.competencia)} – ${a?.nome||''}\nValor: ${brl(m.valorPago??m.valor)}\nPago em ${fd(m.dataPagamento)} via ${m.forma||''}\n\n${e.nome}${e.cnpj?'\nCNPJ '+fmtCnpj(e.cnpj):''}\nObrigado!`}
+function posPagamento(m){
+ const a=A(m.alunoId);
+ openM('Pagamento registrado',`<p style="font-size:17px;margin-top:0"><b>${esc(a?.nome||'')}</b> · ${esc(m.descricao||'Mensalidade')} de ${esc(fmes(m.competencia))}</p><div style="font:700 34px 'Baloo 2'" class="money">${brl(m.valorPago??m.valor)}</div><p class="muted">Pago em ${fd(m.dataPagamento)} via ${esc(m.forma||'')}.</p>`,
+ `<button class="btn" data-act="close">Fechar</button><button class="btn" data-act="doc" data-t="recibo" data-id="${esc(m.id)}">Ver recibo</button>${a?.r1tel?`<a class="btn y" target="_blank" rel="noopener" href="${esc(wa(a.r1tel,msgRecibo(m)))}">Enviar recibo no WhatsApp</a>`:''}`);
+}
+
+/* relatório anual */
+const finAnos=new Set();
+async function garanteFinAno(ano){
+ if(mode!=='fb'||finAnos.has(ano))return;finAnos.add(ano);
+ try{const s=await db.collection('mensalidades').where('competencia','>=',(ano-1)+'-11').where('competencia','<=',ano+'-12').get();(qres.mens=qres.mens||{})['y'+ano]=s.docs.map(d=>({...d.data(),id:d.id}));mergeK('mens')}catch(e){finAnos.delete(ano)}
+ try{const s=await db.collection('lancamentos').where('data','>=',ano+'-01-01').where('data','<=',ano+'-12-31').get();(qres.lanc=qres.lanc||{})['y'+ano]=s.docs.map(d=>({...d.data(),id:d.id}));mergeK('lanc')}catch(e){}
+ render();
+}
+function anual(ano){
+ return MESES.map((nm,i)=>{const ym=ano+'-'+pad(i+1);
+  const mens=S.mens.filter(m=>m.status==='pago'&&(m.dataPagamento||'').startsWith(ym)).reduce((s,m)=>s+num(m.valorPago??m.valor),0);
+  const la=S.lanc.filter(x=>(x.data||'').startsWith(ym));const ent=la.filter(x=>x.tipo!=='saida').reduce((s,x)=>s+num(x.valor),0),sai=la.filter(x=>x.tipo==='saida').reduce((s,x)=>s+num(x.valor),0);
+  const prev=S.mens.filter(m=>m.competencia===ym).reduce((s,m)=>s+num(m.valor),0),aberto=S.mens.filter(m=>m.competencia===ym&&m.status!=='pago').reduce((s,m)=>s+num(m.valor),0);
+  return {nm,ym,mens,ent,sai,saldo:mens+ent-sai,prev,aberto}});
+}
+function htmlAnual(ano,paper=false){
+ const r=anual(ano),T={mens:0,ent:0,sai:0,saldo:0,prev:0,aberto:0};r.forEach(x=>{for(const k in T)T[k]+=x[k]});
+ const mx=Math.max(1,...r.map(x=>Math.max(x.mens+x.ent,x.sai)));
+ const tab=`<table class="${paper?'':'stack'}"><thead><tr><th>Mês</th><th>Mensalidades</th><th>Outras entradas</th><th>Saídas</th><th>Saldo</th><th>Em aberto</th></tr></thead><tbody>${r.map(x=>`<tr><td>${x.nm[0].toUpperCase()+x.nm.slice(1)}</td><td class="money">${brl(x.mens)}</td><td class="money">${brl(x.ent)}</td><td class="money">${brl(x.sai)}</td><td class="money" style="font-weight:800;color:${x.saldo<0?'#c62421':'inherit'}">${brl(x.saldo)}</td><td class="money">${x.aberto?brl(x.aberto):'—'}</td></tr>`).join('')}<tr><td><b>Total</b></td><td class="money"><b>${brl(T.mens)}</b></td><td class="money"><b>${brl(T.ent)}</b></td><td class="money"><b>${brl(T.sai)}</b></td><td class="money"><b>${brl(T.saldo)}</b></td><td class="money"><b>${brl(T.aberto)}</b></td></tr></tbody></table>`;
+ if(paper)return tab+`<p class="l">Recebido de mensalidades: ${brl(T.mens)} de ${brl(T.prev)} lançados (${T.prev?Math.round(T.mens/T.prev*100):0}%).</p>`;
+ return {T,html:`<div class="card"><h2 style="font-size:20px;margin-bottom:10px">Entradas e saídas por mês</h2>${r.map(x=>`<div style="display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;align-items:center;margin:6px 0"><span class="small muted">${x.nm.slice(0,3)}</span><div><div class="bar" style="height:9px;margin-bottom:3px"><i style="width:${(x.mens+x.ent)/mx*100}%"></i></div><div class="bar" style="height:9px"><i style="width:${x.sai/mx*100}%;background:var(--r)"></i></div></div></div>`).join('')}<p class="small muted">Verde: entradas · vermelho: saídas.</p></div><div class="card sec scroll" style="padding:6px 14px">${tab}</div>`};
+}
+
+/* ---------- importar alunos (CSV) ---------- */
+const MODELO_CSV='nome;nascimento;sexo;turma;periodo;matricula;responsavel;parentesco;cpf_responsavel;telefone;email;responsavel2;telefone2;endereco;mensalidade;desconto;alergias;observacoes\nMaria da Silva (exemplo);15/03/2021;Feminino;Pré-escola A;Manhã;;Ana da Silva;Mãe;000.000.000-00;(21) 90000-0000;ana@email.com;;;Rua Exemplo, 10 - Penha;700;0;;';
+function parseCSV(t){
+ t=String(t||'').replace(/^﻿/,'');const first=t.split(/\r?\n/)[0]||'';
+ const sep=[';','\t',','].map(c=>[c,first.split(c).length]).sort((a,b)=>b[1]-a[1])[0][0];
+ const rows=[];let row=[],f='',q=false;
+ for(let i=0;i<t.length;i++){const c=t[i];
+  if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+  else if(c==='"')q=true;else if(c===sep){row.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;row.push(f);rows.push(row);row=[];f=''}else f+=c}
+ if(f||row.length){row.push(f);rows.push(row)}
+ return rows.filter(r=>r.some(x=>x.trim()));
+}
+const normH=h=>String(h).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+const MAPA={nome:['nome','aluno','nome do aluno','nome da crianca','crianca','estudante','nome completo'],nascimento:['nascimento','data de nascimento','data nascimento','data nasc','dt nascimento','nasc'],sexo:['sexo','genero'],turma:['turma','classe','sala'],periodo:['periodo','turno'],matricula:['matricula','n matricula','numero de matricula'],cpf:['cpf','cpf do aluno','cpf aluno'],r1nome:['responsavel','nome do responsavel','responsavel 1','mae','nome da mae','responsavel financeiro'],r1par:['parentesco','grau de parentesco'],r1cpf:['cpf responsavel','cpf do responsavel','cpf responsavel 1','cpf da mae'],r1tel:['telefone','celular','whatsapp','telefone 1','fone','contato'],r1email:['email','e mail'],r2nome:['responsavel2','responsavel 2','pai','nome do pai'],r2tel:['telefone2','telefone 2','celular 2'],endereco:['endereco','endereco completo'],mensalidade:['mensalidade','valor','valor mensalidade'],desconto:['desconto','desconto %'],alergias:['alergias','alergia','saude'],obs:['observacoes','observacao','obs']};
+const dataBR=v=>{v=String(v||'').trim();let m=v.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})$/);if(m){let y=+m[3];if(y<100)y+=y>50?1900:2000;return `${y}-${pad(m[2])}-${pad(m[1])}`}m=v.match(/^(\d{4})-(\d{2})-(\d{2})/);return m?m[0]:''};
+let importPrev=null;
+function formImport(){
+ openM('Importar alunos de planilha',`<p style="margin-top:0">Salve a planilha como <b>CSV</b> (no Excel ou no Google Planilhas: Arquivo → Salvar como / Fazer download → CSV). A primeira linha deve ter os nomes das colunas. Só <b>nome</b> é obrigatório; turmas são ligadas pelo nome exato da turma cadastrada.</p>
+ <div class="row"><button class="btn" data-act="modeloCsv">Baixar planilha modelo</button><label class="btn p" style="color:#fff">Escolher arquivo CSV<input type="file" id="csvfile" accept=".csv,text/csv,text/plain" hidden></label></div>
+ <details style="margin-top:12px"><summary style="cursor:pointer;font-weight:700">Ou cole aqui o conteúdo da planilha</summary><textarea id="csvtxt" placeholder="Copie as linhas da planilha (com o cabeçalho) e cole aqui" style="margin-top:8px"></textarea><button class="btn sm" data-act="csvColado" style="margin-top:8px">Ler texto colado</button></details>
+ <div id="csvprev"></div>`);
+}
+function previaImport(txt){
+ const rows=parseCSV(txt);if(rows.length<2){$('#csvprev').innerHTML='<p class="lmsg">Não encontrei linhas de alunos. Confira se a primeira linha tem os nomes das colunas.</p>';return}
+ const hd=rows[0].map(normH),idx={};for(const[k,al]of Object.entries(MAPA)){const i=hd.findIndex(h=>al.includes(h));if(i>=0)idx[k]=i}
+ if(idx.nome==null){$('#csvprev').innerHTML='<p class="lmsg">Não encontrei a coluna “nome”. Use a planilha modelo como referência.</p>';return}
+ const tn=new Map(S.turmas.map(t=>[normH(t.nome),t.id]));const exist=new Set(S.alunos.map(a=>normH(a.nome)+'|'+(a.nascimento||'')));
+ const out=[],semTurma=new Set();let dup=0;
+ rows.slice(1).forEach(r=>{const g=k=>idx[k]==null?'':String(r[idx[k]]||'').trim();const nome=g('nome');if(!nome)return;
+  const a={nome,nascimento:dataBR(g('nascimento')),sexo:g('sexo'),periodo:g('periodo'),matricula:g('matricula'),cpf:g('cpf'),r1nome:g('r1nome'),r1par:g('r1par'),r1cpf:g('r1cpf'),r1tel:g('r1tel'),r1email:g('r1email'),r2nome:g('r2nome'),r2tel:g('r2tel'),endereco:g('endereco'),mensalidade:g('mensalidade')?num(g('mensalidade')):'',desconto:g('desconto')?num(g('desconto')):'',alergias:g('alergias'),obs:g('obs'),status:'Ativo',dataMatricula:today()};
+  const tt=g('turma');a.turmaId=tt?tn.get(normH(tt))||'':'';if(tt&&!a.turmaId)semTurma.add(tt);
+  if(exist.has(normH(nome)+'|'+a.nascimento)){dup++;return}
+  Object.keys(a).forEach(k=>{if(a[k]==='')delete a[k]});out.push(a)});
+ importPrev=out;
+ $('#csvprev').innerHTML=`<div class="card sec" style="padding:10px 14px"><p style="margin:0 0 8px"><b>${out.length}</b> aluno(s) para importar${dup?` · ${dup} já cadastrado(s), serão ignorados`:''}${semTurma.size?` · <span style="color:var(--r)">turma não encontrada: ${esc([...semTurma].join(', '))}</span> (ficam sem turma)`:''}.</p><div class="scroll"><table><thead><tr><th>Nome</th><th>Nascimento</th><th>Turma</th><th>Responsável</th><th>Telefone</th></tr></thead><tbody>${out.slice(0,8).map(a=>`<tr><td>${esc(a.nome)}</td><td>${fd(a.nascimento)}</td><td>${esc(a.turmaId?turmaNome(a.turmaId):'—')}</td><td>${esc(a.r1nome||'')}</td><td>${esc(a.r1tel||'')}</td></tr>`).join('')}</tbody></table></div>${out.length>8?`<p class="small muted">… e mais ${out.length-8}.</p>`:''}${out.length?`<div class="row" style="margin-top:10px"><span class="sp"></span><button class="btn p" data-act="importar">Importar ${out.length} aluno(s)</button></div>`:''}</div>`;
+}
+
+/* ---------- pré-matrícula e lista de espera ---------- */
+const PUBLICO=/^#inscricao/.test(location.hash);
+const STPRE=['Novo','Contatado','Visita agendada','Aguardando vaga','Desistiu'];
+const linkInscricao=()=>location.origin+location.pathname+'#inscricao';
+function listaEspera(){
+ const l=[...S.pre].sort((a,b)=>(a.criadoEm||'').localeCompare(b.criadoEm||''));
+ const pub=mode==='fb';
+ return `<div class="card" style="margin-bottom:14px"><div class="row"><div class="sp"><b>Formulário de pré-matrícula para as famílias</b><div class="small muted">${pub?'Envie o link ou mostre o QR Code. As inscrições aparecem aqui na hora.':'Disponível quando o app está sincronizado na nuvem (site ou APK com login).'}</div></div>${pub?`<button class="btn sm" data-act="linkPre">Link e QR Code</button>`:''}</div></div>
+ <div class="card" style="padding:4px 14px">${l.length?`<table class="stack"><thead><tr><th>Criança</th><th>Interesse</th><th>Responsável</th><th>Recebido</th><th>Situação</th><th></th></tr></thead><tbody>${l.map((p,i)=>`<tr><td><b>${i+1}. ${esc(p.nome)}</b><div class="small muted">${fd(p.nascimento)}${p.nascimento?' · '+idade(p.nascimento):''}</div></td><td>${esc(p.segmento||'')}<div class="small muted">${esc([p.periodo,p.ano].filter(Boolean).join(' · '))}</div></td><td>${esc(p.responsavel||'')}<div class="small muted">${esc(fmtTel(p.telefone)||'')}</div></td><td>${fd((p.criadoEm||'').slice(0,10))}</td><td><select class="stpre" data-id="${esc(p.id)}" style="min-height:36px;padding:4px 8px">${STPRE.map(s=>`<option ${s===(p.status||'Novo')?'selected':''}>${s}</option>`).join('')}</select></td><td><div class="row" style="gap:6px;justify-content:flex-end">${p.telefone?`<a class="btn sm" target="_blank" rel="noopener" href="${esc(wa(p.telefone,`Olá, ${String(p.responsavel||'').split(' ')[0]}! Aqui é da secretaria do ${S.escola.fantasia||'Grilinho Falante'}. Recebemos a pré-matrícula de ${String(p.nome).split(' ')[0]}.`))}">WhatsApp</a>`:''}<button class="btn sm" data-act="verPre" data-id="${esc(p.id)}">Ver</button><button class="btn sm p" data-act="matPre" data-id="${esc(p.id)}">Matricular</button></div></td></tr>`).join('')}</tbody></table>`:'<p class="empty">Nenhuma pré-matrícula na lista de espera.</p>'}</div>`;
+}
+function verPre(id){const p=S.pre.find(x=>x.id===id);if(!p)return;const L=(l,v)=>v?`<div><span class="small muted">${l}</span><div style="white-space:pre-line">${esc(v)}</div></div>`:'';
+ openM(`Pré-matrícula · ${p.nome}`,`<div class="grid" style="gap:10px">${L('Nascimento',fd(p.nascimento))}${L('Etapa de interesse',[p.segmento,p.periodo,p.ano].filter(Boolean).join(' · '))}${L('Responsável',[p.responsavel,p.parentesco].filter(Boolean).join(' · '))}${L('Telefone',fmtTel(p.telefone))}${L('E-mail',p.email)}${L('Bairro / endereço',p.endereco)}${L('Como conheceu a escola',p.origem)}${L('Observações',p.obs)}${L('Recebido em',dtH(p.criadoEm))}</div>`,
+ `<button class="btn d" data-act="delPre" data-id="${esc(id)}">Excluir</button><span class="sp"></span><button class="btn" data-act="close">Fechar</button><button class="btn p" data-act="matPre" data-id="${esc(id)}">Matricular</button>`)}
+function abrePublico(ok){
+ document.title='Pré-matrícula · '+(S.escola.fantasia||'Grilinho Falante');
+ const box=document.createElement('div');box.id='pub';box.innerHTML=`<div class="lc" style="width:min(560px,100%)"><img class="logo" alt="Logo Grilinho Falante" src="${LOGO_SRC}"><h2>Pré-matrícula</h2><p class="muted" style="margin:0 0 16px">Jardim Escola Clubinho Grilinho Falante</p><div id="pubbox"></div></div>`;
+ document.body.appendChild(box);
+ if(!ok){$('#pubbox').innerHTML='<p class="lmsg">O formulário está indisponível no momento. Entre em contato com a secretaria da escola.</p>';return}
+ const ano=new Date().getFullYear(),m=new Date().getMonth();
+ $('#pubbox').innerHTML=`<p style="margin-top:0">Preencha os dados abaixo. A secretaria entrará em contato pelo telefone informado.</p><form id="fpub" class="form" method="post" action="javascript:void(0)">
+ ${F('nome','Nome completo da criança *','','text','required full maxlength="120"')}${F('nascimento','Data de nascimento *','','date','required')}${SEL0('segmento','Etapa de interesse','',['',...SEGS])}${SEL0('periodo','Período','',['','Manhã','Tarde','Integral'])}${SEL0('ano','Para o ano de',m>=7?ano+1:ano,[ano,ano+1])}
+ ${F('responsavel','Nome do responsável *','','text','required full maxlength="120"')}${SEL0('parentesco','Parentesco','',['','Mãe','Pai','Avó','Avô','Tia','Tio','Responsável legal','Outro'])}${F('telefone','Celular / WhatsApp *','','tel','required maxlength="20"')}${F('email','E-mail','','email','maxlength="120"')}${F('endereco','Bairro / endereço','','text','full maxlength="200"')}${SEL0('origem','Como conheceu a escola','',['','Indicação','Redes sociais','Google','Passou em frente','Outro'])}${F('obs','Observações (alergias, necessidades, dúvidas)','','textarea')}
+ <label class="full" style="display:flex;gap:10px;align-items:flex-start;color:var(--ink);font-weight:600"><input type="checkbox" name="lgpd" required style="width:22px;min-height:22px;margin-top:2px">Autorizo a escola a usar estes dados para contato sobre a matrícula, conforme a Lei Geral de Proteção de Dados.</label>
+ <button class="btn p full">Enviar pré-matrícula</button></form>`;
+ $('#fpub [name=obs]').maxLength=1000;
+ $('#fpub').onsubmit=async e=>{e.preventDefault();const d=fdata(e.target),b=e.target.querySelector('button');b.disabled=true;b.textContent='Enviando…';
+  const doc={nome:d.nome.trim(),nascimento:d.nascimento,segmento:d.segmento,periodo:d.periodo,ano:+d.ano,responsavel:d.responsavel.trim(),parentesco:d.parentesco,telefone:d.telefone.trim(),email:d.email.trim(),endereco:d.endereco.trim(),origem:d.origem,obs:(d.obs||'').trim(),status:'Novo',criadoEm:new Date().toISOString()};
+  try{await Promise.race([db.collection('preMatriculas').add(doc),new Promise((_,r)=>setTimeout(()=>r(new Error('tempo')),15000))]);$('#pubbox').innerHTML=`<p style="font-size:18px"><b>Pré-matrícula enviada!</b></p><p>Obrigado, ${esc(doc.responsavel.split(' ')[0])}. A secretaria do ${esc(S.escola.fantasia||'Grilinho Falante')} vai entrar em contato pelo número ${esc(doc.telefone)}.</p>`}
+  catch(er){b.disabled=false;b.textContent='Enviar pré-matrícula';toast('Não foi possível enviar agora. Confira a internet e tente de novo.')}};
+}
+
+/* ---------- censo escolar ---------- */
+const CENSO=[['inep','ID INEP do aluno'],['corRaca','Cor/raça'],['nis','NIS'],['nacionalidade','Nacionalidade'],['deficiencia','Deficiência, TEA ou altas habilidades'],['transporte','Transporte escolar público']];
+function censoPend(a){const f=[];if(!a.nascimento)f.push('nascimento');if(!a.sexo)f.push('sexo');if(!a.corRaca)f.push('cor/raça');if(!a.nacionalidade)f.push('nacionalidade');if(!a.naturalidade)f.push('naturalidade');if(!a.deficiencia)f.push('deficiência');if(!a.transporte)f.push('transporte');if(!a.r1nome)f.push('responsável');return f}
+function censoModal(){
+ const al=ativos().sort(byName),pend=al.map(a=>({a,f:censoPend(a)})).filter(x=>x.f.length);
+ openM('Dados para o Censo Escolar',`<p style="margin-top:0">${al.length} aluno(s) ativo(s). ${pend.length?`<b style="color:var(--r)">${pend.length} com dados faltando</b> — complete na ficha do aluno (seção Censo Escolar).`:'<b style="color:var(--g)">Todos com os dados principais preenchidos.</b>'}</p>
+ ${pend.length?`<div class="card" style="padding:4px 14px"><div class="list">${pend.map(({a,f})=>`<div style="cursor:pointer" data-act="verAluno" data-id="${esc(a.id)}"><div class="sp"><b>${esc(a.nome)}</b><div class="small" style="color:var(--r)">Falta: ${esc(f.join(', '))}</div></div><span class="small muted">${esc(turmaNome(a.turmaId))}</span></div>`).join('')}</div></div>`:''}
+ <p class="small muted">A planilha traz os campos usados no Educacenso para conferência e digitação no sistema do INEP. Código INEP da escola: ${esc(S.escola.inep||'não cadastrado (Configurações)')}.</p>`,
+ `<button class="btn" data-act="close">Fechar</button><button class="btn p" data-act="censoCsv">Baixar planilha (CSV)</button>`);
+}
+function censoCsv(){
+ const q=v=>{v=String(v??'');return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+ const mae=a=>a.r1par==='Mãe'?a.r1nome:a.r2par==='Mãe'?a.r2nome:'',pai=a=>a.r1par==='Pai'?a.r1nome:a.r2par==='Pai'?a.r2nome:'';
+ const H=['Nome','Data de nascimento','Sexo','Cor/raça','CPF','NIS','ID INEP','Nacionalidade','Naturalidade','Filiação 1 (mãe)','Filiação 2 (pai)','Responsável','Deficiência/TEA/AH','Detalhe deficiência','Transporte público','Turma','Etapa','Turno','Matrícula','Endereço'];
+ const L=ativos().sort(byName).map(a=>{const t=T(a.turmaId);return [a.nome,fd(a.nascimento),a.sexo,a.corRaca,fmtCpf(a.cpf),a.nis,a.inep,a.nacionalidade,a.naturalidade,mae(a),pai(a),a.r1nome,a.deficiencia,a.defDesc,a.transporte,t?.nome,t?.segmento,a.periodo||t?.turno,a.matricula,a.endereco].map(q).join(';')});
+ salvarArquivo(`censo-escolar-${anoL()}.csv`,'﻿'+[H.join(';'),...L].join('\r\n'),'text/csv').then(ok=>{if(ok)toast('Planilha do Censo gerada')});
+}
+
+/* ---------- histórico de alterações ---------- */
+const dtH=v=>{try{return v?new Date(v).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):''}catch(e){return ''}};
+const AUDK='grilinho.auditoria.v1';
+const NOMES_COL={alunos:'Aluno',turmas:'Turma',mens:'Cobrança',lanc:'Lançamento',func:'Funcionário',com:'Comunicado',agenda:'Evento',hist:'Histórico escolar',rel:'Relatório',pre:'Pré-matrícula',escola:'Dados da escola'};
+function resumoAud(k,o){o=o||{};const a=o.alunoId?A(o.alunoId):null;
+ return ({alunos:o.nome,turmas:o.nome,mens:[a?.nome,o.descricao||'Mensalidade',o.competencia&&fmes(o.competencia),o.status==='pago'?'paga '+brl(o.valorPago??o.valor):brl(o.valor)].filter(Boolean).join(' · '),lanc:[o.descricao,brl(o.valor)].join(' · '),func:o.nome,com:o.titulo,agenda:o.titulo,hist:A(o.id)?.nome,rel:a?.nome,pre:o.nome,escola:'configurações da escola'})[k]||'';}
+function audita(acao,k,o){
+ if(['freq','notas'].includes(k))return;
+ const r={em:new Date().toISOString(),por:fbUser?.email||(mode==='db'?'equipe':'este aparelho'),nome:meuAcesso?.nome||'',col:k,docId:o?.id||'',acao,resumo:String(resumoAud(k,o)).slice(0,200)};
+ if(mode==='fb')bg(db.collection('auditoria').add(r));
+ else{try{const l=JSON.parse(localStorage.getItem(AUDK)||'[]');l.unshift(r);localStorage.setItem(AUDK,JSON.stringify(l.slice(0,500)))}catch(e){}}
+}
+async function verAuditoria(){
+ openM('Histórico de alterações','<p class="muted">Carregando…</p>','<button class="btn" data-act="close">Fechar</button>');
+ let l=[];
+ if(mode==='fb'){try{const s=await db.collection('auditoria').orderBy('em','desc').limit(150).get();l=s.docs.map(d=>d.data())}catch(e){$('#mb').innerHTML='<p class="lmsg">Não foi possível carregar. Publique as regras de segurança novas do Firestore.</p>';return}}
+ else{try{l=JSON.parse(localStorage.getItem(AUDK)||'[]')}catch(e){}}
+ const cor={criou:'t-g',alterou:'t-b',excluiu:'t-r'};
+ $('#mb').innerHTML=`<input type="search" id="audq" placeholder="Filtrar por nome, pessoa ou tipo" style="margin-bottom:10px"><div class="card" style="padding:4px 14px"><div class="list" id="audl">${l.map(r=>`<div data-s="${esc(normH([r.resumo,r.por,r.nome,NOMES_COL[r.col],r.acao].join(' ')))}"><div class="sp"><span class="tag ${cor[r.acao]||'t-m'}">${esc(r.acao)}</span> <b>${esc(NOMES_COL[r.col]||r.col)}</b> · ${esc(r.resumo||'')}<div class="small muted">${esc(dtH(r.em))} · ${esc(r.nome||r.por||'')}</div></div></div>`).join('')||'<p class="empty">Nenhuma alteração registrada ainda.</p>'}</div></div><p class="small muted">Últimas ${l.length} alterações. Chamada e notas não entram aqui.</p>`;
+ $('#audq').oninput=e=>{const v=normH(e.target.value);document.querySelectorAll('#audl>div[data-s]').forEach(x=>x.style.display=!v||x.dataset.s.includes(v)?'':'none')};
+}
+
+/* ---------- lembrete de backup ---------- */
+function avisoBackup(){
+ if(isProf())return '';
+ const u=S.escola.ultimoBackup,d=u?diasEntre(u.slice(0,10),today()):null;
+ if(d!==null&&d<7)return '';
+ return `<div class="card" style="background:var(--yl);border-color:var(--y);margin-bottom:14px"><div class="row"><div class="sp"><b>${d===null?'Nenhum backup baixado ainda':`Último backup há ${d} dias`}</b><div class="small">Baixe uma cópia de segurança toda semana e guarde no Drive ou no e-mail.</div></div><button class="btn y" data-act="backup">Baixar backup agora</button></div></div>`;
 }
 
 /* ---------- exemplo ---------- */
@@ -984,7 +1184,7 @@ document.addEventListener('click',async ev=>{
   novoLanc:()=>formLanc(),editLanc:()=>formLanc(S.lanc.find(x=>x.id===id)),
   delLanc:()=>ask('Excluir este lançamento?','Excluir',async()=>{await del('lanc',id)}),
   doc:()=>abreDoc(el.dataset.t,id),
-  gerarDoc:()=>{const s=$('#d_'+el.dataset.t);abreDoc(el.dataset.t,s?s.value:(el.dataset.t==='resumo'?ui.fcomp:'x'))},
+  gerarDoc:()=>{const s=$('#d_'+el.dataset.t);abreDoc(el.dataset.t,s?s.value:(el.dataset.t==='resumo'?ui.fcomp:el.dataset.t==='anual'?String(ui.fano||anoL()):'x'))},
   ntab:()=>{ui.ntab=el.dataset.v;render()},
   editRel:()=>formRel(id),
   verHist:()=>formHist(id),
@@ -993,12 +1193,25 @@ document.addEventListener('click',async ev=>{
   histDel:()=>ask('Excluir este ano do histórico escolar?','Excluir',()=>{const h=S.hist.find(x=>x.id===histAluno);if(h)put('hist',{...h,anos:(h.anos||[]).filter(y=>y.id!==id)});formHist(histAluno)}),
   histObs:()=>{const h=S.hist.find(x=>x.id===histAluno)||{id:histAluno,alunoId:histAluno,anos:[]};put('hist',{...h,obsGeral:$('#fho [name=obsGeral]').value.trim()});toast('Observações salvas')},
   histDoc:()=>{const v=($('#fho [name=obsGeral]')?.value||'').trim();const h=S.hist.find(x=>x.id===histAluno)||{id:histAluno,alunoId:histAluno,anos:[]};if(v!==(h.obsGeral||''))put('hist',{...h,obsGeral:v});abreDoc('historico',histAluno)},
-  pix:()=>{const m=S.mens.find(x=>x.id===id);if(m)pixModal(num(m.valor),`${(m.descricao||'Mensalidade').toLowerCase()} de ${fmes(m.competencia)}`,m.alunoId,'M'+m.id)},
+  pix:()=>{const m=S.mens.find(x=>x.id===id);if(m)pixModal(devido(m).total,`${(m.descricao||'Mensalidade').toLowerCase()} de ${fmes(m.competencia)}`,m.alunoId,'M'+m.id)},
   pixTot:()=>pixModal(num(el.dataset.v),'mensalidades em aberto',id,'A'+id),
   copiaPix:async()=>{try{await navigator.clipboard.writeText($('#pixcode').value);toast('Código PIX copiado')}catch(e){$('#pixcode').select();toast('Selecione o código e copie')}},
   virada:()=>virada(),
   confirmaRem:()=>{const a=A(id);if(!a)return;put('alunos',{...a,status:'Ativo'});closeM();toast('Rematrícula confirmada. Gere o contrato para assinatura');abreDoc('contrato',id)},
   editAcesso:()=>formAcesso(acessos.find(x=>x.id===id)),
+  atab:()=>{ui.atab=el.dataset.v;render()},
+  importAlunos:()=>formImport(),
+  modeloCsv:()=>salvarArquivo('modelo-alunos.csv','\uFEFF'+MODELO_CSV,'text/csv'),
+  csvColado:()=>previaImport($('#csvtxt').value),
+  importar:()=>{if(!importPrev?.length)return;const n=importPrev.length;let seq=0;const y=new Date().getFullYear();for(const a of importPrev){if(!a.matricula){a.matricula=proxMatricula()}put('alunos',{...a})}importPrev=null;closeM();toast(n+' aluno(s) importado(s)')},
+  linkPre:()=>{const u=linkInscricao();openM('Formulário de pré-matrícula',`<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));align-items:center"><div style="background:#fff;border-radius:16px;padding:10px;max-width:240px;width:100%;margin:auto">${qrSvg(u)}</div><div><p style="margin-top:0">Envie este link para as famílias ou imprima o QR Code para a recepção:</p><input readonly id="prelink" value="${esc(u)}"><p class="small muted">As inscrições aparecem em Alunos → Lista de espera.</p></div></div>`,`<button class="btn" data-act="close">Fechar</button><button class="btn" data-act="copiaLink">Copiar link</button><a class="btn y" target="_blank" rel="noopener" href="${esc(wa('',`Pré-matrícula ${S.escola.fantasia||'Grilinho Falante'}: preencha pelo link ${u}`))}">Compartilhar no WhatsApp</a>`)},
+  copiaLink:async()=>{try{await navigator.clipboard.writeText($('#prelink').value);toast('Link copiado')}catch(e){$('#prelink').select();toast('Selecione o link e copie')}},
+  verPre:()=>verPre(id),
+  delPre:()=>ask('Excluir esta pré-matrícula da lista de espera?','Excluir',()=>{del('pre',id);toast('Excluída')}),
+  matPre:()=>{const p=S.pre.find(x=>x.id===id);if(!p)return;const t=[...S.turmas].sort(byName).find(x=>x.segmento===p.segmento);formAluno({nome:p.nome,nascimento:p.nascimento,status:'Pré-matrícula',periodo:p.periodo,turmaId:t?.id||'',r1nome:p.responsavel,r1par:p.parentesco,r1tel:p.telefone,r1email:p.email,endereco:p.endereco,obs:[p.obs,p.origem&&'Conheceu a escola por: '+p.origem].filter(Boolean).join('\n')},id)},
+  censo:()=>censoModal(),
+  censoCsv:()=>censoCsv(),
+  auditoria:()=>verAuditoria(),
   imprimir:()=>{if(window.AndroidBridge){window.AndroidBridge.print(docFile(lastDoc[0],$('#paper').innerHTML).replace(/<script>[\s\S]*?<\/script>/,''),lastDoc[0]);return}if(framed){toast('Para imprimir, use “Baixar” e abra o arquivo, ou use o app instalado');return}$('#printArea').innerHTML=`<div class="paper">${$('#paper').innerHTML}</div>`;window.print()},
   baixarDoc:async()=>{if(!lastDoc)return;const n=lastDoc[0].normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w\- ]+/g,'').trim()+'.html';if(await salvarArquivo(n,docFile(lastDoc[0],$('#paper').innerHTML),'text/html'))toast('Arquivo pronto. Abra para imprimir ou salvar em PDF')},
   ctab:()=>{ui.ctab=el.dataset.v;render()},
@@ -1007,7 +1220,7 @@ document.addEventListener('click',async ev=>{
   contatos:()=>{const al=ativos().filter(a=>!id||a.turmaId===id).sort(byName);openM('Telefones das famílias',`<p class="muted">${esc(id?turmaNome(id):'Todas as turmas')} · ${al.length} aluno(s). Toque em WhatsApp para abrir a conversa com cada família.</p><div class="list">${al.map(a=>`<div><div class="sp"><b>${esc(a.r1nome||'—')}</b><div class="small muted">${esc(a.nome)} · ${esc(a.r1tel||'sem telefone')}</div></div>${a.r1tel?`<a class="btn sm" target="_blank" rel="noopener" href="${esc(wa(a.r1tel,''))}">WhatsApp</a>`:''}</div>`).join('')}</div>`)},
   novoEv:()=>formEv(),editEv:()=>formEv(S.agenda.find(e=>e.id===id)),delEv:()=>ask('Excluir este evento?','Excluir',()=>del('agenda',id)),
   novoFunc:()=>formFunc(),editFunc:()=>formFunc(S.func.find(f=>f.id===id)),delFunc:()=>ask('Excluir este cadastro?','Excluir',()=>del('func',id)),
-  backup:async()=>{const d=await dadosCompletos();if(await salvarArquivo(`backup-grilinho-${today()}.json`,JSON.stringify({app:'grilinho-secretaria',versao:2,data:new Date().toISOString(),...d},null,1),'application/json'))toast('Backup gerado')},
+  backup:async()=>{const d=await dadosCompletos();if(await salvarArquivo(`backup-grilinho-${today()}.json`,JSON.stringify({app:'grilinho-secretaria',versao:2,data:new Date().toISOString(),...d},null,1),'application/json')){toast('Backup gerado');putEscola({...S.escola,ultimoBackup:new Date().toISOString(),ultimoBackupPor:fbUser?.email||''},true)}},
   copyBackup:async()=>{const d=await dadosCompletos();try{await navigator.clipboard.writeText(JSON.stringify({app:'grilinho-secretaria',versao:2,...d}));toast('Backup copiado. Cole num e-mail ou documento')}catch(e){toast('Não foi possível copiar')}},
   sair:sair,
   esqueci:async()=>{const em=($('#flog [name=email]')?.value||'').trim();if(!em){toast('Digite seu e-mail no campo acima');return}try{await firebase.auth().sendPasswordResetEmail(em);toast('Se o e-mail tiver conta, enviamos um link para criar nova senha')}catch(e){toast(erroFb(e))}},
@@ -1029,12 +1242,15 @@ document.addEventListener('input',e=>{if(e.target.id==='q'){ui.q=e.target.value;
 document.addEventListener('change',async e=>{
  const t=e.target;
  if(t.classList&&t.classList.contains('nota')){salvaNota(t);return}
+ if(t.classList&&t.classList.contains('stpre')){const p=S.pre.find(x=>x.id===t.dataset.id);if(p)put('pre',{...p,status:t.value});return}
+ if(t.id==='csvfile'&&t.files[0]){const f=t.files[0];let txt=await f.text();if(txt.includes('\uFFFD')){try{txt=new TextDecoder('windows-1252').decode(await f.arrayBuffer())}catch(er){}}previaImport(txt);t.value='';return}
+ if(t.id==='fano'){ui.fano=t.value;render();return}
  const m={ft:'ft',fs:'fs',fturma:'fturma',fdate:'fdate',fmes:'fmes',fcomp:'fcomp',fst:'fst',nturma:'nturma',nbim:'nbim',rturma:'rturma',rper:'rper'};
  if(m[t.id]){ui[m[t.id]]=t.value;render();if(['fcomp','fmes','fdate'].includes(t.id))garantePeriodo(t.value.slice(0,7));return}
  if(t.id==='restore'&&t.files[0]){const txt=await t.files[0].text();t.value='';let j;try{j=JSON.parse(txt)}catch(er){toast('Arquivo inválido');return}if(j.app!=='grilinho-secretaria'){toast('Este arquivo não é um backup do app');return}
   ask(`Restaurar o backup? Registros com o mesmo código serão substituídos; ${j.alunos?.length||0} aluno(s) no arquivo.`,'Restaurar',async()=>{if(j.escola)await putEscola(j.escola);for(const k of Object.keys(COLS))for(const x of (j[k]||[]))await put(k,x);toast('Backup restaurado')},false)}
 });
-document.addEventListener('submit',e=>{if(e.target.id==='fesc'){e.preventDefault();const d=fdata(e.target);putEscola({...S.escola,...d,valorPadrao:num(d.valorPadrao),vencimento:num(d.vencimento)||10,parcelas:num(d.parcelas)||12,multa:num(d.multa),juros:num(d.juros),cargaHoraria:num(d.cargaHoraria)||800,mediaMin:num(d.mediaMin)||6,anoLetivo:num(d.anoLetivo)||anoL()});toast('Dados da escola salvos')}});
+document.addEventListener('submit',e=>{if(e.target.id==='fesc'){e.preventDefault();const d=fdata(e.target);putEscola({...S.escola,...d,valorPadrao:num(d.valorPadrao),vencimento:num(d.vencimento)||10,parcelas:num(d.parcelas)||12,multa:num(d.multa),juros:num(d.juros),cargaHoraria:num(d.cargaHoraria)||800,mediaMin:num(d.mediaMin)||6,descPont:num(d.descPont),descIrmao:num(d.descIrmao),anoLetivo:num(d.anoLetivo)||anoL()});toast('Dados da escola salvos')}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList&&e.target.classList.contains('nota')){e.preventDefault();const td=e.target.closest('td'),col=[...td.parentNode.children].indexOf(td),nx=td.parentNode.nextElementSibling?.children[col]?.querySelector('input');if(nx){nx.focus();nx.select()}else e.target.blur();return}if(e.key==='Escape'&&$('#ov').classList.contains('show'))closeM()});
 $('#ov').addEventListener('click',e=>{if(e.target.id==='ov')closeM()});
 
@@ -1122,7 +1338,9 @@ async function initFb(cfg){
  fbCfg=cfg;firebase.initializeApp(cfg);db=firebase.firestore();
  try{await db.enablePersistence({synchronizeTabs:true})}catch(e){}
  firebase.auth().languageCode='pt';
- mode='fb';render();
+ mode='fb';
+ if(PUBLICO){abrePublico(true);return true}
+ render();
  firebase.auth().onAuthStateChanged(u=>{fbUser=u?{...u,email:(u.email||'').toLowerCase()}:null;if(!u){telaLogin();return}if(!criandoAdmin)verificaAcesso()});
  return true;
 }
@@ -1140,7 +1358,7 @@ async function verificaAcesso(){
   minhasT().forEach(t=>q.push(['alunos','t'+t,db.collection('alunos').where('turmaId','==',t)],['freq','t'+t,db.collection('frequencia').where('turmaId','==',t)],['notas','t'+t,db.collection('notas').where('turmaId','==',t)],['rel','t'+t,db.collection('relatorios').where('turmaId','==',t)]));
   assinar(q,db.doc('config/escola'));
  }else assinar([
-  ['notas','rec',db.collection('notas').where('ano','>=',y-1)],['rel','rec',db.collection('relatorios').where('ano','>=',y-1)],
+  ['pre','all',db.collection('preMatriculas')],['notas','rec',db.collection('notas').where('ano','>=',y-1)],['rel','rec',db.collection('relatorios').where('ano','>=',y-1)],
   ['alunos','all',db.collection('alunos')],['turmas','all',db.collection('turmas')],['func','all',db.collection('funcionarios')],
   ['mens','rec',db.collection('mensalidades').where('competencia','>=',m3)],['mens','aberto',db.collection('mensalidades').where('status','==','aberto')],
   ['lanc','rec',db.collection('lancamentos').where('data','>=',desde(3))],
@@ -1183,6 +1401,7 @@ function telaLogin(msg='',logado=false,semAdmin=null){
   if(cfg){try{ok=await initFb(cfg)}catch(e){toast('Não foi possível carregar a sincronização. Usando dados deste aparelho.');mode='local';db=null}}
  }
  if(!ok){mode='local';loadLocal();ready=true;render()}
+ if(PUBLICO&&mode!=='fb')abrePublico(false);
  if(!framed&&'serviceWorker'in navigator&&location.protocol==='https:'&&location.hostname!=='localhost'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 })();
 go();
