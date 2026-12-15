@@ -1,16 +1,10 @@
-// Configuração do Firebase da escola.
-// Cole aqui o bloco "firebaseConfig" do Console do Firebase:
-// Configurações do projeto (engrenagem) → Geral → Seus apps → app Web → Configuração do SDK → "Config".
-// Enquanto ficar null, o app guarda os dados só no aparelho (ou use Configurações → "Sincronizar com a nuvem").
-window.FIREBASE_CONFIG = null;
-
-/* Exemplo de como deve ficar:
+// Configuração do Firebase da escola (projeto grilinho-secretaria).
+// Não é senha: identifica o projeto. A segurança dos dados vem do login e das regras em firestore.rules.
 window.FIREBASE_CONFIG = {
-  apiKey: "AIza...",
+  apiKey: "AIzaSyCvAkPO0mZ9EH_XKmZZEcOqK8z3HVf45mc",
   authDomain: "grilinho-secretaria.firebaseapp.com",
   projectId: "grilinho-secretaria",
   storageBucket: "grilinho-secretaria.firebasestorage.app",
-  messagingSenderId: "1234567890",
-  appId: "1:1234567890:web:abc123"
+  messagingSenderId: "324465334053",
+  appId: "1:324465334053:web:0a48a831ece45a71d6eccc"
 };
-*/
