@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Secretaria Grilinho Falante</title>
-<meta name="claude:search" content="Aplicativo de secretaria escolar e administração para uma escola de educação infantil. Cadastra alunos e responsáveis, organiza turmas, registra frequência diária, controla mensalidades e caixa, emite declarações e recibos, publica comunicados e agenda. Visual verde e amarelo com menu lateral no computador e barra inferior no celular; um sistema de gestão escolar.">
+<meta name="claude:search" content="Aplicativo de secretaria escolar e administração para uma escola de educação infantil e ensino fundamental. Cadastra alunos e responsáveis, organiza turmas, registra frequência diária, controla mensalidades e caixa, emite declarações e recibos, publica comunicados e agenda. Visual verde e amarelo com menu lateral no computador e barra inferior no celular; um sistema de gestão escolar.">
 <meta name="theme-color" content="#b81f1c">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -241,7 +241,8 @@ const fdata=f=>Object.fromEntries(new FormData(f).entries());
 
 /* ---------- campos ---------- */
 const F=(n,l,v='',t='text',extra='')=>`<label class="${t==='textarea'?'full':''}${extra.includes('full')?' full':''}">${l}${t==='textarea'?`<textarea name="${n}">${esc(v)}</textarea>`:`<input name="${n}" type="${t}" value="${esc(v)}" ${t==='number'?'step="0.01" inputmode="decimal"':''} ${extra.replace('full','')}>`}</label>`;
-const SEL=(n,l,v,opts,extra='')=>`<label class="${extra.includes('full')?'full':''}">${l}<select name="${n}">${opts.map(o=>{const[val,txt]=Array.isArray(o)?o:[o,o];return `<option value="${esc(val)}" ${String(val)===String(v??'')?'selected':''}>${esc(txt)}</option>`}).join('')}</select></label>`;
+const SEL=(n,l,v,opts,extra='')=>{if(v&&!opts.some(o=>String(Array.isArray(o)?o[0]:o)===String(v)))opts=[...opts,[v,v+' (antigo)']];return SEL0(n,l,v,opts,extra)};
+const SEL0=(n,l,v,opts,extra='')=>`<label class="${extra.includes('full')?'full':''}">${l}<select name="${n}">${opts.map(o=>{const[val,txt]=Array.isArray(o)?o:[o,o];return `<option value="${esc(val)}" ${String(val)===String(v??'')?'selected':''}>${esc(txt)}</option>`}).join('')}</select></label>`;
 const turmaOpts=(vazio='Sem turma')=>[['',vazio],...[...S.turmas].sort(byName).map(t=>[t.id,t.nome])];
 
 /* ---------- navegação ---------- */
@@ -402,7 +403,7 @@ function formTurma(t={}){
  const novo=!t.id;
  openM(novo?'Nova turma':'Editar turma',`<form id="ft2" class="form">
   ${F('nome','Nome da turma *',t.nome,'text','required')}
-  ${SEL('segmento','Segmento',t.segmento,['','Berçário','Maternal I','Maternal II','Jardim I','Jardim II','Pré-escola','Contraturno'])}
+  ${SEL('segmento','Segmento',t.segmento,['','Creche','Pré-escola','1º ano','2º ano','3º ano','4º ano','5º ano'])}
   ${SEL('turno','Turno',t.turno,['','Manhã','Tarde','Integral'])}
   ${F('capacidade','Capacidade (vagas)',t.capacidade,'number')}
   ${F('professora','Professora',t.professora)}
@@ -674,12 +675,12 @@ const docFile=(titulo,body)=>`<!DOCTYPE html><html lang="pt-BR"><head><meta char
 /* ---------- exemplo ---------- */
 async function carregaExemplo(){
  const ex={exemplo:true};const ym=curMonth();
- const tn=[['Berçário','Berçário','Integral',8,'Profa. Lúcia'],['Maternal I','Maternal I','Manhã',12,'Profa. Renata'],['Maternal II','Maternal II','Tarde',14,'Profa. Carla'],['Jardim I','Jardim I','Manhã',16,'Profa. Simone'],['Jardim II','Jardim II','Tarde',16,'Profa. Patrícia']];
+ const tn=[['Creche','Creche','Integral',10,'Profa. Lúcia'],['Pré-escola','Pré-escola','Manhã',16,'Profa. Renata'],['1º ano','1º ano','Manhã',20,'Profa. Carla'],['2º ano','2º ano','Tarde',20,'Profa. Simone'],['3º ano','3º ano','Tarde',22,'Profa. Patrícia']];
  const ts=[];for(const[n,s,tu,c,p]of tn)ts.push(await put('turmas',{...ex,nome:n+' (exemplo)',segmento:s,turno:tu,capacidade:c,professora:p}));
  const nomes=['Alice Souza','Bernardo Lima','Cecília Rocha','Davi Martins','Elisa Costa','Felipe Araújo','Giovana Alves','Heitor Ribeiro','Isabela Gomes','Joaquim Pereira','Laura Fernandes','Miguel Barbosa','Helena Cardoso','Theo Mendes','Valentina Dias','Arthur Nunes'];
  const pais=['Mariana','Juliana','Fernanda','Patrícia','Camila','Aline','Bruna','Tatiane'];
  const y=new Date().getFullYear();let i=0;
- for(const n of nomes){const t=ts[i%5];const age=[1,2,3,4,5][i%5];const nasc=`${y-age}-${pad((i*5)%12+1)}-${pad((i*7)%27+1)}`;
+ for(const n of nomes){const t=ts[i%5];const age=[2,5,6,7,8][i%5];const nasc=`${y-age}-${pad((i*5)%12+1)}-${pad((i*7)%27+1)}`;
   const a=await put('alunos',{...ex,nome:n,nascimento:nasc,turmaId:t.id,status:'Ativo',dataMatricula:`${y}-01-${pad(10+i%15)}`,matricula:y+String(i+1).padStart(3,'0'),r1nome:pais[i%8]+' '+n.split(' ')[1],r1par:'Mãe',r1tel:'(11) 9'+String(80000000+i*1371).slice(0,4)+'-'+String(1000+i*37).slice(0,4),alergias:i%6===2?'Lactose':'',mensalidade:[1150,980,980,890,890][i%5],periodo:t.turno});
   if(i<12)await put('mens',{...ex,alunoId:a.id,competencia:ym,valor:valorAluno(a),vencimento:ym+'-10',status:i%3===0?'aberto':'pago',dataPagamento:i%3===0?'':today(),valorPago:valorAluno(a),forma:'PIX',descricao:'Mensalidade'});
   i++}
