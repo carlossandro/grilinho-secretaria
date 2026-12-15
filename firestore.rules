@@ -1,13 +1,22 @@
 rules_version = '2';
 // Regras de segurança do banco da Secretaria Grilinho Falante.
-// Só quem está na coleção "acessos" (documento com o próprio e-mail) lê e grava os dados.
+// Só quem está na coleção "acessos" (documento com o próprio e-mail) entra no sistema.
+// Funções (campo "papel" do acesso):
+//   admin       – tudo, inclusive liberar e remover acessos
+//   secretaria  – tudo, menos gerenciar acessos ("equipe" é o nome antigo e vale como secretaria)
+//   professora  – só as turmas listadas no campo "turmas": alunos, chamada, notas e relatórios
 // A primeira conta criada no app vira administradora; depois disso, só administradoras liberam acessos.
 service cloud.firestore {
   match /databases/{database}/documents {
     function email() { return request.auth.token.email; }
     function logado() { return request.auth != null && request.auth.token.email != null; }
-    function membro() { return logado() && exists(/databases/$(database)/documents/acessos/$(email())); }
-    function admin() { return membro() && get(/databases/$(database)/documents/acessos/$(email())).data.papel == 'admin'; }
+    function caminhoAcesso() { return /databases/$(database)/documents/acessos/$(email()); }
+    function membro() { return logado() && exists(caminhoAcesso()); }
+    function acesso() { return get(caminhoAcesso()).data; }
+    function admin() { return membro() && acesso().papel == 'admin'; }
+    function staff() { return membro() && acesso().papel in ['admin', 'secretaria', 'equipe']; }
+    function prof() { return membro() && acesso().papel == 'professora'; }
+    function daTurma(d) { return prof() && d.turmaId in acesso().get('turmas', []); }
     function semSetup() { return !exists(/databases/$(database)/documents/config/setup); }
 
     // Marca que a primeira administradora já foi criada (leitura pública: não contém dados).
@@ -18,7 +27,8 @@ service cloud.firestore {
     }
 
     match /config/escola {
-      allow read, write: if membro();
+      allow read: if membro();
+      allow write: if staff();
     }
 
     match /acessos/{e} {
@@ -30,9 +40,50 @@ service cloud.firestore {
       allow update, delete: if admin() && e != email();
     }
 
-    match /{colecao}/{id} {
-      allow read, write: if membro() && colecao in
-        ['alunos', 'turmas', 'mensalidades', 'lancamentos', 'funcionarios', 'comunicados', 'agenda', 'frequencia'];
+    // Turmas, comunicados e agenda: toda a equipe vê; só secretaria e administração alteram.
+    match /turmas/{id} {
+      allow read: if membro();
+      allow write: if staff();
     }
+    match /comunicados/{id} {
+      allow read: if membro();
+      allow write: if staff();
+    }
+    match /agenda/{id} {
+      allow read: if membro();
+      allow write: if staff();
+    }
+
+    // Alunos: a professora só vê os das suas turmas e não altera cadastros.
+    match /alunos/{id} {
+      allow read: if staff() || daTurma(resource.data);
+      allow write: if staff();
+    }
+
+    // Chamada, notas e relatórios: a professora lança só nas suas turmas.
+    match /frequencia/{id} {
+      allow read: if staff() || daTurma(resource.data);
+      allow create: if staff() || daTurma(request.resource.data);
+      allow update: if staff() || (daTurma(resource.data) && daTurma(request.resource.data));
+      allow delete: if staff();
+    }
+    match /notas/{id} {
+      allow read: if staff() || daTurma(resource.data);
+      allow create: if staff() || daTurma(request.resource.data);
+      allow update: if staff() || (daTurma(resource.data) && daTurma(request.resource.data));
+      allow delete: if staff();
+    }
+    match /relatorios/{id} {
+      allow read: if staff() || daTurma(resource.data);
+      allow create: if staff() || daTurma(request.resource.data);
+      allow update: if staff() || (daTurma(resource.data) && daTurma(request.resource.data));
+      allow delete: if staff();
+    }
+
+    // Financeiro, equipe e histórico escolar: só secretaria e administração.
+    match /mensalidades/{id} { allow read, write: if staff(); }
+    match /lancamentos/{id} { allow read, write: if staff(); }
+    match /funcionarios/{id} { allow read, write: if staff(); }
+    match /historicos/{id} { allow read, write: if staff(); }
   }
 }

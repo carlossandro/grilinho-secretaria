@@ -13,6 +13,13 @@ Funciona no navegador do computador, no celular (Android e iPhone) e como APK An
 - **Documentos**: declaração de matrícula, de frequência e de transferência, ficha cadastral, autorização de passeio, lista da turma, diário de frequência, relatório de inadimplência e resumo financeiro.
 - **Comunicados e agenda**: avisos para as famílias (envio pelo WhatsApp) e calendário escolar.
 - **Equipe**: cadastro de funcionários e folha estimada.
+- **Notas e boletim** (1º ao 5º ano): notas por bimestre e matéria, média, situação e boletim impresso.
+- **Relatório de desenvolvimento** (Creche e Pré-escola): por semestre, nos campos de experiência da BNCC.
+- **Histórico escolar**: anos cursados (inclusive em outras escolas), médias, carga horária, frequência e resultado.
+- **Contrato de matrícula**: preenchido com aluno, responsável, anuidade, parcelas, multa e juros.
+- **PIX**: QR Code e "copia e cola" com o valor da mensalidade, também enviados na cobrança por WhatsApp.
+- **Virada de ano letivo e rematrícula**: passa as turmas para a etapa seguinte, registra o ano no histórico e marca "Rematrícula pendente".
+- **Funções**: Administradora, Secretaria e Professora (só as próprias turmas, sem financeiro).
 - **Configurações**: dados da escola, chave PIX, valores padrão, backup e restauração.
 
 ## Onde ficam os dados
@@ -56,6 +63,9 @@ Uma escola pequena fica bem abaixo dos limites. Se algum dia passar, o Firebase 
 operações até o dia seguinte; não há cobrança sem você cadastrar um cartão.
 
 ### Segurança
+
+> **Sempre que `firestore.rules` mudar, cole o arquivo de novo** em Firestore → Regras → Publicar.
+> A versão 1.2 (funções, notas, relatórios e histórico) precisa das regras novas.
 
 - Só e-mails liberados em **Pessoas com acesso** veem ou alteram os dados (regras em `firestore.rules`).
 - Ao sair (**Sair**), o app apaga a cópia local dos dados naquele aparelho.
