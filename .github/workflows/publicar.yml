@@ -1,0 +1,126 @@
+name: Publicar app (site + APK)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: publicar
+  cancel-in-progress: false
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    outputs:
+      nativo: ${{ steps.hash.outputs.nativo }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # Identifica a "casca" Android. Só gera APK novo quando ela muda;
+      # mudanças só no app web chegam aos celulares pela atualização automática.
+      - name: Calcular versão nativa
+        id: hash
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          H=$(find android/app/src/main/java android/app/src/main/res android/app/src/main/AndroidManifest.xml \
+                   android/app/build.gradle android/variables.gradle android/build.gradle capacitor.config.json package.json \
+                   -type f | sort | xargs sha256sum | sha256sum | cut -c1-12)
+          if [ -n "$KS" ]; then H="${H}k"; else H="${H}t"; fi
+          echo "nativo=$H" >> "$GITHUB_OUTPUT"
+          echo "Versão nativa: $H"
+
+      - name: Verificar se o APK publicado já é desta versão
+        id: atual
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view apk --json body -q .body 2>/dev/null | grep -q "nativo=${{ steps.hash.outputs.nativo }}"; then
+            echo "gerar=false" >> "$GITHUB_OUTPUT"; echo "APK já está atualizado."
+          else
+            echo "gerar=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v4
+        if: steps.atual.outputs.gerar == 'true'
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        if: steps.atual.outputs.gerar == 'true'
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Preparar app web embutido
+        if: steps.atual.outputs.gerar == 'true'
+        run: |
+          sed -i "s/__VERSAO_WEB__/${GITHUB_SHA::7}/" www/index.html
+          npm install --no-audit --no-fund
+          npx cap sync android
+
+      - name: Chave de assinatura
+        if: steps.atual.outputs.gerar == 'true'
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS" ]; then
+            echo "$KS" | base64 -d > "$RUNNER_TEMP/grilinho.jks"
+            echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/grilinho.jks" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Sem a chave ANDROID_KEYSTORE_B64: o APK sai com assinatura temporária e não poderá ser atualizado por cima."
+          fi
+
+      - name: Compilar APK
+        if: steps.atual.outputs.gerar == 'true'
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          NATIVE_HASH: ${{ steps.hash.outputs.nativo }}
+        run: |
+          export VERSION_CODE=$((100 + GITHUB_RUN_NUMBER))
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk ../Grilinho-Secretaria.apk
+          echo "VERSION_CODE=$VERSION_CODE" >> "$GITHUB_ENV"
+
+      - name: Publicar APK em Releases (link fixo)
+        if: steps.atual.outputs.gerar == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete apk --yes --cleanup-tag || true
+          printf 'Baixe o arquivo Grilinho-Secretaria.apk abaixo e abra no celular Android. Depois de instalado, o app se atualiza sozinho.\n\nversionCode=%s · nativo=%s · commit %s\n' \
+            "$VERSION_CODE" "${{ steps.hash.outputs.nativo }}" "${GITHUB_SHA::7}" > notas.md
+          gh release create apk Grilinho-Secretaria.apk --title "APK Android (versão mais recente)" --notes-file notas.md --latest
+
+  site:
+    needs: apk
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Montar site, pacote de atualização e version.json
+        env:
+          NATIVO: ${{ needs.apk.outputs.nativo }}
+        run: |
+          V=${GITHUB_SHA::7}
+          sed -i "s/__VERSAO_WEB__/$V/" www/index.html
+          (cd www && zip -qr ../app-web.zip . -x 'app-web.zip' 'version.json')
+          mv app-web.zip www/app-web.zip
+          printf '{"web":"%s","nativo":"%s","zip":"app-web.zip","apk":"https://github.com/%s/releases/download/apk/Grilinho-Secretaria.apk"}\n' \
+            "$V" "$NATIVO" "$GITHUB_REPOSITORY" > www/version.json
+          cat www/version.json
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: www
+      - id: pages
+        uses: actions/deploy-pages@v4

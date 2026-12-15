@@ -7,8 +7,10 @@ android {
         applicationId "br.com.grilinhofalante.secretaria"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        // Número da versão vem do GitHub Actions (cada compilação aumenta); "nativo" identifica a casca Android.
+        versionCode((System.getenv("VERSION_CODE") ?: "1").toInteger())
+        versionName "1.3." + (System.getenv("VERSION_CODE") ?: "0")
+        buildConfigField "String", "NATIVO", "\"" + (System.getenv("NATIVE_HASH") ?: "dev") + "\""
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,8 +18,24 @@ android {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    buildFeatures {
+        buildConfig true
+    }
+    // Assinatura fixa: sem ela o Android recusa instalar uma versão nova por cima da anterior.
+    signingConfigs {
+        fixa {
+            def ks = System.getenv("ANDROID_KEYSTORE_FILE")
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv("ANDROID_KEYSTORE_PASS")
+                keyAlias "grilinho"
+                keyPassword System.getenv("ANDROID_KEYSTORE_PASS")
+            }
+        }
+    }
     buildTypes {
         release {
+            signingConfig System.getenv("ANDROID_KEYSTORE_FILE") ? signingConfigs.fixa : signingConfigs.debug
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

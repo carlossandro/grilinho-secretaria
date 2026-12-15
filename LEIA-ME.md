@@ -77,10 +77,25 @@ operações até o dia seguinte; não há cobrança sem você cadastrar um cart�
 - Ao sair (**Sair**), o app apaga a cópia local dos dados naquele aparelho.
 - A configuração `firebaseConfig` não é senha: ela identifica o projeto e pode ficar no código.
 
+## Atualização automática do APK
+
+Depois de instalado, o app Android se atualiza sozinho:
+
+- **Mudanças no app** (telas, documentos, regras de negócio): ao abrir, o app baixa a versão nova do site em segundo plano.
+  Aparece "Atualização pronta · Atualizar agora"; se a pessoa ignorar, a versão nova entra na próxima abertura.
+  Se uma versão nova não abrir direito, o app volta sozinho para a anterior.
+- **Mudanças na parte nativa** (ícone, impressão, permissões): aparece "Nova versão do aplicativo · Atualizar".
+  O app baixa o APK e abre o instalador; basta confirmar. Na primeira vez o Android pede para permitir
+  "instalar apps desconhecidos" para o Grilinho.
+
+Para isso o APK precisa ser sempre assinado com a **mesma chave**. Ela fica em dois *secrets* do repositório
+(Settings → Secrets and variables → Actions): `ANDROID_KEYSTORE_B64` (arquivo .jks em base64) e
+`ANDROID_KEYSTORE_PASS` (senha). **Guarde uma cópia da chave**: sem ela não é possível atualizar os APKs já instalados.
+
 ## Gerar o APK (sem instalar nada no computador)
 
 1. Crie um repositório no GitHub (pode ser privado) e envie todo o conteúdo desta pasta.
-2. Abra a aba **Actions** do repositório. O fluxo **Gerar APK Android** roda sozinho a cada envio
+2. Abra a aba **Actions** do repositório. O fluxo **Publicar app (site + APK)** roda sozinho a cada envio
    (ou clique em *Run workflow*).
 3. Quando terminar (cerca de 3 minutos), o APK mais recente fica sempre no mesmo endereço:
    https://github.com/carlossandro/grilinho-secretaria/releases/download/apk/Grilinho-Secretaria.apk
@@ -104,7 +119,7 @@ Ou pelo terminal: `npm run apk` (o APK fica em `android/app/build/outputs/apk/de
 iPhone e iPad **não instalam arquivos APK**. Para eles (e para o computador) use a versão web:
 
 1. No repositório do GitHub vá em **Settings → Pages** e em *Source* escolha **GitHub Actions**.
-2. O fluxo **Publicar versão web** publica a pasta `www` num endereço como
+2. O fluxo **Publicar app (site + APK)** publica a pasta `www` num endereço como
    `https://SEU-USUARIO.github.io/grilinho-secretaria/`.
 3. No iPhone, abra esse endereço no **Safari → Compartilhar → Adicionar à Tela de Início**.
    No Android/Chrome: menu → **Instalar app**. No computador (Chrome/Edge): ícone de instalar na barra de endereço.

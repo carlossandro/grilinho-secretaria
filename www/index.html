@@ -141,7 +141,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--brl)}
 #printArea{display:none}
 @media print{html,body{background:#fff!important}body>*:not(#printArea){display:none!important}#printArea{display:block!important}#printArea .paper{box-shadow:none;padding:0;max-width:none}@page{margin:18mm}}
 </style>
-<style>#login{position:fixed;inset:0;z-index:40;background:radial-gradient(circle at 50% 30%,#d3302b,#a01816);display:none;align-items:center;justify-content:center;padding:20px;overflow-y:auto}#login .lc{background:var(--bg);border-radius:22px;padding:26px;width:min(420px,100%);margin:auto}#login h2{color:var(--brt);font-size:28px;margin:10px 0 2px}#login .lc>img{display:block;width:128px;height:128px;margin:0 auto 4px}#login .lc>h2,#login .lc>p{text-align:center}#pub{position:fixed;inset:0;z-index:45;background:radial-gradient(circle at 50% 30%,#d3302b,#a01816);display:flex;align-items:flex-start;justify-content:center;padding:20px;overflow-y:auto}#pub .lc{background:var(--bg);border-radius:22px;padding:26px;margin:auto}#pub .lc>img{display:block;width:110px;height:110px;margin:0 auto}#pub h2{text-align:center;color:var(--brt);font-size:28px;margin:8px 0 2px}#pub .lc>p{text-align:center}.lmsg{background:var(--rl);color:var(--r);padding:10px 12px;border-radius:12px;font-weight:700}</style>
+<style>#login{position:fixed;inset:0;z-index:40;background:radial-gradient(circle at 50% 30%,#d3302b,#a01816);display:none;align-items:center;justify-content:center;padding:20px;overflow-y:auto}#login .lc{background:var(--bg);border-radius:22px;padding:26px;width:min(420px,100%);margin:auto}#login h2{color:var(--brt);font-size:28px;margin:10px 0 2px}#login .lc>img{display:block;width:128px;height:128px;margin:0 auto 4px}#login .lc>h2,#login .lc>p{text-align:center}#upd{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:55;display:flex;gap:10px;align-items:center;background:var(--ink);color:var(--bg);padding:12px 14px;border-radius:16px;box-shadow:0 10px 30px #0005;max-width:560px;margin:auto}#upd .small{opacity:.85}#pub{position:fixed;inset:0;z-index:45;background:radial-gradient(circle at 50% 30%,#d3302b,#a01816);display:flex;align-items:flex-start;justify-content:center;padding:20px;overflow-y:auto}#pub .lc{background:var(--bg);border-radius:22px;padding:26px;margin:auto}#pub .lc>img{display:block;width:110px;height:110px;margin:0 auto}#pub h2{text-align:center;color:var(--brt);font-size:28px;margin:8px 0 2px}#pub .lc>p{text-align:center}.lmsg{background:var(--rl);color:var(--r);padding:10px 12px;border-radius:12px;font-weight:700}</style>
 <div id="login"><div class="lc"><img class="logo" alt="Logo Grilinho Falante"><h2>Grilinho Falante</h2><p class="muted" style="margin:0 0 16px">Secretaria e administração</p><div id="lbox"></div></div></div>
 <div id="ov" role="dialog" aria-modal="true"><div id="md"><header><h2 id="mt"></h2><button class="x" data-act="close" aria-label="Fechar">×</button></header><div id="mb"></div><div id="mf"></div></div></div>
 <div id="toast" role="status"></div>
@@ -661,7 +661,7 @@ R.config=()=>{
  <div class="card sec"><h2 style="font-size:22px">Outras ações</h2><p class="muted">Para conhecer o sistema, carregue turmas, alunos e mensalidades fictícias. Elas ficam marcadas como exemplo e podem ser apagadas depois.</p>
   <div class="row"><button class="btn y" data-act="exemplo">Carregar dados de exemplo</button><button class="btn" data-act="limpaEx">Apagar dados de exemplo</button><span class="sp"></span>${mode!=='fb'||meuAcesso?.papel==='admin'?'<button class="btn d" data-act="apagaTudo">Apagar todos os dados</button>':''}</div>
  </div>
- <p class="small muted sec">Secretaria Grilinho Falante · versão 1.3 · ${({fb:'sincronizado (Firebase)',db:'nuvem do Claude',local:'dados neste aparelho'})[mode]}</p>`;
+ <p class="small muted sec">Secretaria Grilinho Falante · versão 1.3${VERSAO_WEB.startsWith('__')?'':' ('+VERSAO_WEB+')'} · ${({fb:'sincronizado (Firebase)',db:'nuvem do Claude',local:'dados neste aparelho'})[mode]}</p>`;
 };
 
 /* ---------- documentos ---------- */
@@ -1138,6 +1138,30 @@ function avisoBackup(){
  return `<div class="card" style="background:var(--yl);border-color:var(--y);margin-bottom:14px"><div class="row"><div class="sp"><b>${d===null?'Nenhum backup baixado ainda':`Último backup há ${d} dias`}</b><div class="small">Baixe uma cópia de segurança toda semana e guarde no Drive ou no e-mail.</div></div><button class="btn y" data-act="backup">Baixar backup agora</button></div></div>`;
 }
 
+
+/* ---------- atualização automática do app Android ---------- */
+const VERSAO_WEB='__VERSAO_WEB__';
+const SITE_APP='https://carlossandro.github.io/grilinho-secretaria/';
+let ultimaChecagem=0,versaoRemota=null;
+async function checaAtualizacao(){
+ const B=window.AndroidBridge;if(!B||Date.now()-ultimaChecagem<30*60*1000)return;ultimaChecagem=Date.now();
+ let info={};try{info=JSON.parse(B.info())}catch(e){}
+ let v;try{const r=await fetch(SITE_APP+'version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;v=await r.json()}catch(e){return}
+ versaoRemota=v;
+ if(v.nativo&&info.nativo&&info.nativo!=='dev'&&v.nativo!==info.nativo){avisoAtualiza('apk');return}
+ if(!v.web||VERSAO_WEB.startsWith('__')||v.web===VERSAO_WEB)return;
+ if(info.web===v.web)avisoAtualiza('web');else B.atualizarWeb(SITE_APP+(v.zip||'app-web.zip'),v.web);
+}
+window.__webPronta=(ok)=>{if(ok)avisoAtualiza('web')};
+window.__apk=(st,msg)=>{const b=$('#updb');if(st==='baixando'){if(b){b.disabled=true;b.textContent='Baixando…'}}else if(st==='pronto'){if(b){b.disabled=false;b.textContent='Atualizar'}toast('Toque em “Instalar” para concluir')}else if(st==='permissao'){toast('Permita “instalar apps desconhecidos” para o Grilinho e toque em Atualizar de novo')}else if(st==='erro'){if(b){b.disabled=false;b.textContent='Tentar de novo'}toast('Não foi possível baixar a atualização. Confira a internet.')}};
+function avisoAtualiza(tipo){
+ let d=$('#upd');if(!d){d=document.createElement('div');d.id='upd';document.body.appendChild(d)}
+ d.innerHTML=`<div class="sp"><b>${tipo==='apk'?'Nova versão do aplicativo':'Atualização pronta'}</b><div class="small">${tipo==='apk'?'Toque em Atualizar e confirme a instalação.':'Toque para usar agora, ou ela entra na próxima vez que abrir o app.'}</div></div><button class="btn y sm" id="updb">${tipo==='apk'?'Atualizar':'Atualizar agora'}</button><button class="x" id="updx" aria-label="Depois" style="width:36px;height:36px;font-size:18px;background:transparent;color:inherit;border-color:#fff6">×</button>`;
+ $('#updb').onclick=()=>{if(tipo==='apk')window.AndroidBridge.instalarApk(versaoRemota.apk);else window.AndroidBridge.aplicarWeb()};
+ $('#updx').onclick=()=>d.remove();
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checaAtualizacao()});
+
 /* ---------- exemplo ---------- */
 async function carregaExemplo(){
  const ex={exemplo:true};const ym=curMonth();
@@ -1402,6 +1426,7 @@ function telaLogin(msg='',logado=false,semAdmin=null){
  }
  if(!ok){mode='local';loadLocal();ready=true;render()}
  if(PUBLICO&&mode!=='fb')abrePublico(false);
+ if(window.AndroidBridge){try{window.AndroidBridge.webOk()}catch(e){}setTimeout(checaAtualizacao,3000)}
  if(!framed&&'serviceWorker'in navigator&&location.protocol==='https:'&&location.hostname!=='localhost'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 })();
 go();
