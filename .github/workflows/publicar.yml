@@ -119,8 +119,10 @@ jobs:
             "$V" "$NATIVO" "$GITHUB_REPOSITORY" > www/version.json
           cat www/version.json
       - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v4
         with:
           path: www
+      # O GitHub às vezes demora a registrar o pacote recém-enviado; a espera evita falha na publicação.
+      - run: sleep 20
       - id: pages
         uses: actions/deploy-pages@v4
